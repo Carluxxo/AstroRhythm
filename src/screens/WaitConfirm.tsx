@@ -12,34 +12,24 @@ import {
 } from 'react-native';
 import { BlurView } from 'expo-blur';
 import LottieView from 'lottie-react-native';
-import { supabase } from '../services/supabaseClient';
-import { createClient } from '@supabase/supabase-js';
+import { supabase } from '../config/supabaseConfig';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/types';
 import { useIsFocused } from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { COLORS } from '../config/colors';
+import { FONTS } from '../config/fonts';
 
-// --- Supabase Admin Client ---
-const supabaseAdminUrl = process.env.REACT_APP_SUPABASE_URL!;
-const supabaseServiceKey = process.env.REACT_APP_SUPABASE_SERVICE_ROLE_KEY!;
-const supabaseAdmin = createClient(supabaseAdminUrl, supabaseServiceKey, {
-  auth: { autoRefreshToken: false, persistSession: false },
-});
-
-// --- Paleta e Tipografia ---
-const COLORS = {
-  backgroundPrimary: '#050810',
-  backgroundSecondary: '#111528',
-  accentPrimary: '#8A4FFF',
-  textPrimary: '#FFFFFF',
-  textSecondary: '#E0E0E0',
-  success: '#4ECDC4',
-  error: '#FF6B6B',
-};
-
-const FONTS = {
-  title: 'SpaceGrotesk-Bold',
-  bodySemiBold: 'Inter-SemiBold',
-  body: 'Inter-Regular',
+// Função para formatar a data com inicial do mês maiúscula
+const formatJoinDate = (dateString: string) => {
+  const date = new Date(dateString);
+  const options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'long' };
+  let formatted = date.toLocaleDateString('pt-BR', options);
+  // Coloca a inicial do mês maiúscula
+  formatted = formatted.replace(/^([a-zà-ú])/i, (match) => match.toUpperCase());
+  // Troca \"Mês de Ano\" por \"Mês, Ano\"
+  formatted = formatted.replace(/ de /i, ', ');
+  return `Desde: ${formatted}`;
 };
 
 // --- Props ---
@@ -61,41 +51,56 @@ const WaitConfirmScreen: React.FC<WaitConfirmScreenProps> = ({ route, navigation
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const scaleAnim = useRef(new Animated.Value(0)).current;
   const isFocused = useIsFocused();
+  const authListenerRef = useRef<any>(null);
 
-  // --- Verifica confirmação de email usando o email com o cliente ADMIN ---
+  // --- Verifica confirmação de email de forma segura ---
   const checkEmailVerification = async () => {
     if (['verified', 'expired', 'error'].includes(status)) return;
 
     try {
-      const { data, error } = await supabaseAdmin.auth.admin.listUsers();
-      
+      // Obter informações do usuário atual
+      const { data: { user }, error } = await supabase.auth.getUser();
+
       if (error) {
-        console.error('Erro ao buscar usuários:', error.message);
+        console.error('Erro ao obter usuário:', error.message);
         return;
       }
 
-      // Encontra o usuário pelo email
-      const user = data.users.find(u => u.email === email);
-      
-      if (!user) {
-        console.error('Usuário não encontrado.');
-        return;
-      }
+      // Verificar se o email do usuário está confirmado
+      if (user?.email_confirmed_at) {
+        // Email confirmado. Armazenar os dados do usuário no cache
+        if (user) {
+          // Buscar username da tabela profiles
+          const { data: profileData, error: profileError } = await supabase
+            .from('profiles')
+            .select('username, created_at')
+            .eq('id', user.id)
+            .single();
 
-      if (user.email_confirmed_at) {
-        // Email confirmado. Faz o login silencioso no cliente principal.
-        const { error: signInError } = await supabase.auth.signInWithPassword({ 
-          email, 
-          password 
-        });
-
-        if (signInError) {
-          console.error('Erro ao fazer login:', signInError.message);
-          setStatus('error');
-          return;
+          if (!profileError && profileData) {
+            const userData = {
+              userName: profileData.username || "Explorador Cósmico",
+              joinDate: formatJoinDate(profileData.created_at || user.created_at),
+              meditationsCompleted: 0,
+              timeMeditating: "0min"
+            };
+            
+            await AsyncStorage.setItem('userProfileData', JSON.stringify(userData));
+          } else {
+            // Fallback para user_metadata se profiles não existir
+            const userData = {
+              userName: user.user_metadata?.username || "Explorador Cósmico",
+              joinDate: formatJoinDate(user.created_at),
+              meditationsCompleted: 0,
+              timeMeditating: "0min"
+            };
+            
+            await AsyncStorage.setItem('userProfileData', JSON.stringify(userData));
+          }
         }
         
         setIsConfirmed(true);
+        setStatus('verified');
         
         // Limpa os intervalos
         if (pollingRef.current) clearInterval(pollingRef.current);
@@ -120,27 +125,92 @@ const WaitConfirmScreen: React.FC<WaitConfirmScreenProps> = ({ route, navigation
     }
   }, [isFocused, isConfirmed]);
 
-  // --- Expiração e Redirecionamento ---
-  const handleExpiration = () => {
-    if (status === 'pending') {
-      setStatus('expired');
-      if (pollingRef.current) clearInterval(pollingRef.current);
-      setTimeout(() => navigation.replace('Onboarding'), 2000);
-    }
-  };
-
-  // --- Polling e timers ---
+  // --- Setup do listener de autenticação ---
   useEffect(() => {
-    const resendTimer = setTimeout(() => setCanResend(true), 30000);
+    // Fazer login inicial para que o listener funcione
+    const initializeAuth = async () => {
+      const { error: signInError } = await supabase.auth.signInWithPassword({ 
+        email, 
+        password 
+      });
 
-    // Inicia o polling para verificar confirmação de email
-    pollingRef.current = setInterval(checkEmailVerification, 3000);
-    timeoutRef.current = setTimeout(handleExpiration, 300000); // 5 minutos
+      if (signInError) {
+        console.error('Erro ao fazer login inicial:', signInError.message);
+        setStatus('error');
+        return;
+      }
+
+      // Iniciar polling para verificar confirmação de email
+      pollingRef.current = setInterval(checkEmailVerification, 3000);
+    };
+
+    initializeAuth();
+
+    // Setup do listener de mudança de estado de autenticação
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_IN' && session) {
+        // Verificar se o email está confirmado na sessão
+        const { data: { user }, error } = await supabase.auth.getUser();
+        
+        if (!error && user?.email_confirmed_at) {
+          // Email confirmado via listener
+          if (user) {
+            // Buscar username da tabela profiles
+            const { data: profileData, error: profileError } = await supabase
+              .from('profiles')
+              .select('username, created_at')
+              .eq('id', user.id)
+              .single();
+
+            if (!profileError && profileData) {
+              const userData = {
+                userName: profileData.username || "Explorador Cósmico",
+                joinDate: formatJoinDate(profileData.created_at || user.created_at),
+                meditationsCompleted: 0,
+                timeMeditating: "0min"
+              };
+              
+              await AsyncStorage.setItem('userProfileData', JSON.stringify(userData));
+            } else {
+              // Fallback para user_metadata se profiles não existir
+              const userData = {
+                userName: user.user_metadata?.username || "Explorador Cósmico",
+                joinDate: formatJoinDate(user.created_at),
+                meditationsCompleted: 0,
+                timeMeditating: "0min"
+              };
+              
+              await AsyncStorage.setItem('userProfileData', JSON.stringify(userData));
+            }
+          }
+          
+          setIsConfirmed(true);
+          setStatus('verified');
+          
+          // Limpa os intervalos
+          if (pollingRef.current) clearInterval(pollingRef.current);
+          if (timeoutRef.current) clearTimeout(timeoutRef.current);
+        }
+      }
+    });
+
+    authListenerRef.current = subscription;
+
+    // Timeout e reenvio
+    timeoutRef.current = setTimeout(() => {
+      if (status === 'pending') {
+        setStatus('expired');
+        if (pollingRef.current) clearInterval(pollingRef.current);
+        setTimeout(() => navigation.replace('Onboarding'), 2000);
+      }
+    }, 300000); // 5 minutos
+
+    setTimeout(() => setCanResend(true), 30000);
 
     return () => {
       if (pollingRef.current) clearInterval(pollingRef.current);
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      clearTimeout(resendTimer);
+      if (authListenerRef.current) authListenerRef.current.unsubscribe();
     };
   }, []);
 

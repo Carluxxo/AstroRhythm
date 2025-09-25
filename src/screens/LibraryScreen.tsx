@@ -16,34 +16,13 @@ import { StackNavigationProp } from "@react-navigation/stack";
 import { RootStackParamList, PlayerScreenParams } from "../navigation/types";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image as ExpoImage } from 'expo-image';
+import { COLORS } from '../config/colors';
+import { FONTS } from '../config/fonts';
 
 import meditationJsonData from "../data/meditations.json";
 import { usePlayer, Track } from "../contexts/PlayerContext";
 import Premium from "../components/Premium";
 import { useNavbar } from "../contexts/NavbarContext"; // Importar o contexto
-
-const COLORS = {
-  backgroundPrimary: "#050810",
-  backgroundSecondary: "#111528",
-  backgroundTertiary: "#1E2245",
-  accentPrimary: "#8A4FFF",
-  accentSecondary: "#4ECDC4",
-  accentTertiary: "#FF6B6B",
-  accentQuaternary: "#F7B801",
-  textPrimary: "#FFFFFF",
-  textSecondary: "#E0E0E0",
-  textTertiary: "#A0A0B0",
-  borderSubtle: "#606075",
-  error: "#FF6B6B",
-};
-
-const FONTS = {
-  title: "SpaceGrotesk-Bold",
-  titleMedium: "SpaceGrotesk-Medium",
-  body: "Inter-Regular",
-  bodyMedium: "Inter-Medium",
-  bodySemiBold: "Inter-SemiBold",
-};
 
 interface Meditation extends Track {
   description: string;

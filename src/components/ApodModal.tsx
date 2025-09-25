@@ -1,26 +1,19 @@
-import React, { useState } from 'react';
-import { Modal, View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  Dimensions,
+  Image,
+} from 'react-native';
 import { BlurView } from 'expo-blur';
-import { Image as ExpoImage } from 'expo-image';
-import { ApodData } from '../services/apodService'; // Assuming ApodData interface is exported
-
-// Colors from design_guidelines/color_palette.md
-const COLORS = {
-  baseSecondaryDark: '#111528',
-  textPrimary: '#FFFFFF',
-  textSecondary: '#E0E0E0',
-  textTertiary: '#A0A0B0',
-  accentPrimary: '#8A4FFF',
-};
-
-// Typography from design_guidelines/typography.md
-const TYPOGRAPHY = {
-  titleFontFamily: 'SpaceGrotesk-Bold',
-  bodyFontFamily: 'Inter-Regular',
-  modalTitleSize: 22,
-  modalBodySize: 15,
-  modalLineHeight: 1.5 * 15,
-};
+import { Ionicons } from '@expo/vector-icons';
+import { ApodData } from '../services/apodService';
+import * as WebBrowser from 'expo-web-browser';
+import { COLORS } from '../config/colors';
+import { FONTS } from '../config/fonts';
 
 const screenHeight = Dimensions.get('window').height;
 const screenWidth = Dimensions.get('window').width;
@@ -129,21 +122,21 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     fontSize: 16,
     textAlign: 'center',
-    fontFamily: TYPOGRAPHY.titleFontFamily,
+    fontFamily: FONTS.title,
   },
   videoPlaceholderLink: {
     color: COLORS.accentPrimary,
     fontSize: 12,
     textAlign: 'center',
     marginTop: 5,
-    fontFamily: TYPOGRAPHY.bodyFontFamily,
+    fontFamily: FONTS.body,
   },
   videoPlaceholderInfo: {
     color: COLORS.textTertiary,
     fontSize: 10,
     textAlign: 'center',
     marginTop: 10,
-    fontFamily: TYPOGRAPHY.bodyFontFamily,
+    fontFamily: FONTS.body,
   },
   textContainer: {
     width: '100%',
@@ -154,18 +147,18 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   titleText: {
-    fontSize: TYPOGRAPHY.modalTitleSize,
-    fontFamily: TYPOGRAPHY.titleFontFamily,
+    fontSize: 24,
+    fontFamily: FONTS.title,
     color: COLORS.textPrimary,
     marginBottom: 15,
     marginTop: 10,
     textAlign: 'center',
   },
   explanationText: {
-    fontSize: TYPOGRAPHY.modalBodySize,
-    fontFamily: TYPOGRAPHY.bodyFontFamily,
+    fontSize: 16,
+    fontFamily: FONTS.body,
     color: COLORS.textSecondary,
-    lineHeight: TYPOGRAPHY.modalLineHeight,
+    lineHeight: 16 * 1.6, // Aproximadamente
     textAlign: 'left',
   },
   closeButton: {

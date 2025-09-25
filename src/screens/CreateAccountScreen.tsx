@@ -1,64 +1,22 @@
-// src/screens/CreateAccountScreen.tsx
-import React, { useState, useMemo } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  StyleSheet,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  ImageBackground,
-  ScrollView,
-  Alert,
-  ActivityIndicator,
-} from 'react-native';
-import { createClient } from '@supabase/supabase-js';
-import { BlurView } from 'expo-blur';
-import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
-import { Ionicons } from '@expo/vector-icons';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../navigation/types';
+import { Alert, Platform } from 'react-native';
+import * as React from 'react';
+import { supabase } from '../config/supabaseConfig';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { COLORS } from '../config/colors';
+import { FONTS } from '../config/fonts';
 
-// --- ATENÇÃO: NÃO USAR EM PRODUÇÃO ---
-// Esta é a sua chave de service_role. Ela deve ser usada APENAS em um ambiente de servidor seguro, NUNCA no front-end.
-// Este código é fornecido apenas para que você possa testar a lógica durante o desenvolvimento.
-// Em produção: mova essa verificação para um endpoint seguro no servidor.
-const SUPABASE_URL = process.env.REACT_APP_SUPABASE_URL ?? '';
-const SUPABASE_SERVICE_ROLE_KEY = process.env.REACT_APP_SUPABASE_SERVICE_ROLE_KEY ?? '';
-const SUPABASE_ANON_KEY = process.env.REACT_APP_SUPABASE_ANON_KEY ?? '';
-
-const supabaseAdmin = SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY
-  ? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false,
-      },
-    })
-  : null;
-
-const supabase = SUPABASE_URL && SUPABASE_ANON_KEY
-  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-  : null;
-
-// --- PALETA DE CORES ---
-const COLORS = {
-  backgroundPrimary: '#050810',
-  backgroundSecondary: '#111528',
-  backgroundTertiary: '#1E2245',
-  accentPrimary: '#8A4FFF',
-  accentSecondary: '#4ECDC4',
-  error: '#FF6B6B',
-  success: '#4ECDC4',
-  textPrimary: '#FFFFFF',
-  textSecondary: '#E0E0E0',
-  textTertiary: '#A0A0B0',
-};
-
-// --- TIPOGRAFIA ---
-const FONTS = {
-  title: 'SpaceGrotesk-Bold',
-  bodySemiBold: 'Inter-SemiBold',
-  bodyMedium: 'Inter-Medium',
-  body: 'Inter-Regular',
+// Função para formatar a data com inicial do mês maiúscula
+const formatJoinDate = (dateString: string) => {
+  const date = new Date(dateString);
+  const options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'long' };
+  let formatted = date.toLocaleDateString('pt-BR', options);
+  // Coloca a inicial do mês maiúscula
+  formatted = formatted.replace(/^([a-zà-ú])/i, (match) => match.toUpperCase());
+  // Troca "Mês de Ano" por "Mês, Ano"
+  formatted = formatted.replace(/ de /i, ', ');
+  return `Desde: ${formatted}`;
 };
 
 // --- COMPONENTE DE REQUISITO DE SENHA ---
@@ -155,35 +113,14 @@ const CreateAccountScreen = ({ navigation }: { navigation: any }) => {
       return;
     }
 
-    if (!supabaseAdmin) {
-      // se não tiver a service key no ambiente, pulamos a checagem (apenas dev)
-      setEmailError('');
-      return;
-    }
-
-    setIsEmailChecking(true);
-    try {
-      // chamamos listUsers sem filtros (tipagem do SDK costuma não aceitar 'filter' aqui)
-      // e checamos localmente se o e-mail já existe.
-      // OBS: isso não é ideal para grandes bases em produção — preferir endpoint server-side que use a Admin API com filtro.
-      const res: any = await supabaseAdmin.auth.admin.listUsers();
-      const users = (res?.data?.users) ?? (res?.users) ?? [];
-      const exists = users.some((u: any) => {
-        return !!u?.email && u.email.toLowerCase() === trimmed.toLowerCase();
-      });
-
-      if (exists) {
-        setEmailError('Este e-mail já está em uso.');
-      } else {
-        setEmailError('');
-      }
-    } catch (err: any) {
-      console.error('Erro inesperado na verificação de email:', err);
-      // não expomos erro técnico ao usuário, apenas mensagem amigável
-      setEmailError('Erro de verificação. Tente novamente.');
-    } finally {
-      setIsEmailChecking(false);
-    }
+    // Esta verificação de email existente é problemática do ponto de vista de segurança
+    // pois exigiria expor a Service Role Key ou fazer uma chamada que lista todos os usuários.
+    // A abordagem recomendada é deixar que o Supabase trate isso durante o cadastro,
+    // retornando um erro apropriado se o email já existir.
+    // Por segurança, vamos manter apenas a validação de formato e deixar a verificação
+    // de existência para o momento do cadastro.
+    setEmailError('');
+    setIsEmailChecking(false);
   };
 
   // Chamado no onBlur do campo email
@@ -263,6 +200,16 @@ const CreateAccountScreen = ({ navigation }: { navigation: any }) => {
       if (error) {
         Alert.alert('Erro ao criar conta', error.message ?? String(error));
       } else if (data?.user) {
+        // Armazenar dados do usuário no cache para evitar nova requisição na tela de perfil
+        const userData = {
+          userName: username.trim(),
+          joinDate: data.user.created_at ? formatJoinDate(data.user.created_at) : 'Data desconhecida',
+          meditationsCompleted: 0,
+          timeMeditating: "0min"
+        };
+        
+        await AsyncStorage.setItem('userProfileData', JSON.stringify(userData));
+        
         // Navegação atualizada com email e password (apenas dev — evitar passar senha em params em prod)
         navigation.navigate('WaitConfirm', { email: email.trim(), password });
       } else {

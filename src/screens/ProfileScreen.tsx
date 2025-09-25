@@ -5,30 +5,9 @@ import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../navigation/types';
 import { Ionicons, Feather } from '@expo/vector-icons';
-import { supabase } from '../services/supabaseClient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-// --- Cores ---
-const COLORS = {
-  backgroundPrimary: '#050810',
-  backgroundSecondary: '#111528',
-  backgroundTertiary: '#1E2245',
-  accentPrimary: '#8A4FFF',
-  accentSecondary: '#4ECDC4',
-  textPrimary: '#FFFFFF',
-  textSecondary: '#E0E0E0',
-  textTertiary: '#A0A0B0',
-  error: '#FF6B6B',
-};
-
-// --- Fontes ---
-const FONTS = {
-  title: 'SpaceGrotesk-Bold',
-  titleMedium: 'SpaceGrotesk-Medium',
-  body: 'Inter-Regular',
-  bodyMedium: 'Inter-Medium',
-  bodySemiBold: 'Inter-SemiBold',
-};
+import { COLORS } from '../config/colors';
+import { FONTS } from '../config/fonts';
 
 type ProfileScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Profile'>;
 
@@ -54,7 +33,7 @@ const ProfileScreen = () => {
     return `Desde: ${formatted}`;
   };
 
-  // Buscar dados do usuário ao carregar a tela
+  // Buscar dados do usuário do cache ao carregar a tela
   useEffect(() => {
     const fetchUserData = async () => {
       try {
@@ -62,43 +41,17 @@ const ProfileScreen = () => {
         const cachedUserData = await AsyncStorage.getItem('userProfileData');
         if (cachedUserData) {
           setUserData(JSON.parse(cachedUserData));
-        }
-        
-        // Buscar dados do Supabase
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session?.user) {
-          // Buscar username da tabela profiles
-          const { data: profileData, error: profileError } = await supabase
-            .from('profiles')
-            .select('username, created_at')
-            .eq('id', session.user.id)
-            .single();
-
-          if (!profileError && profileData) {
-            const newUserData = {
-              userName: profileData.username || "Explorador Cósmico",
-              joinDate: formatJoinDate(profileData.created_at || session.user.created_at),
-              meditationsCompleted: 12,
-              timeMeditating: "3h 45min"
-            };
-            
-            setUserData(newUserData);
-            await AsyncStorage.setItem('userProfileData', JSON.stringify(newUserData));
-          } else {
-            // Fallback para user_metadata se profiles não existir
-            const newUserData = {
-              userName: session.user.user_metadata?.username || "Explorador Cósmico",
-              joinDate: formatJoinDate(session.user.created_at),
-              meditationsCompleted: 12,
-              timeMeditating: "3h 45min"
-            };
-            
-            setUserData(newUserData);
-            await AsyncStorage.setItem('userProfileData', JSON.stringify(newUserData));
-          }
+        } else {
+          // Dados padrão caso não haja cache
+          setUserData({
+            userName: "Explorador Cósmico",
+            joinDate: "Carregando...",
+            meditationsCompleted: 12,
+            timeMeditating: "3h 45min"
+          });
         }
       } catch (error) {
-        console.error('Erro ao buscar dados do usuário:', error);
+        console.error('Erro ao buscar dados do usuário do cache:', error);
       }
     };
     

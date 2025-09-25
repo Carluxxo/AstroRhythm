@@ -1,56 +1,17 @@
-// DashboardScreen.tsx (código completo corrigido)
-
-import { Ionicons } from "@expo/vector-icons";
-import React, { useState, useEffect, useCallback } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  ActivityIndicator,
-  Linking,
-  Platform,
-  RefreshControl,
-} from "react-native";
-import { StatusBar } from "expo-status-bar";
-import { useNavigation, useRoute } from "@react-navigation/native";
-import { StackNavigationProp } from "@react-navigation/stack";
-import { RootStackParamList, PlayerScreenParams } from "../navigation/types";
-import { Image as ExpoImage } from 'expo-image';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions, Alert, Platform } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { supabase } from '../config/supabaseConfig';
+import { BlurView } from 'expo-blur';
+import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-// Services and Components
-import { getAPODData, ApodData } from "../services/apodService";
-import ApodModal from "../components/ApodModal";
-import Premium from "../components/Premium";
-import { supabase } from "../services/supabaseClient";
-
-// Importar dados (serão substituídos ou complementados)
-import meditationJsonData from "../data/meditations.json";
-import astronomicalEventsData from "../data/astronomical_events.json";
-
-// --- Cores ---
-const COLORS = {
-  backgroundPrimary: "#050810",
-  backgroundSecondary: "#111528",
-  backgroundTertiary: "#1E2245",
-  accentPrimary: "#8A4FFF",
-  accentSecondary: "#4ECDC4",
-  textPrimary: "#FFFFFF",
-  textSecondary: "#E0E0E0",
-  textTertiary: "#A0A0B0",
-  error: "#FF6B6B",
-};
-
-// --- Fontes ---
-const FONTS = {
-  title: "SpaceGrotesk-Bold",
-  titleMedium: "SpaceGrotesk-Medium",
-  body: "Inter-Regular",
-  bodyMedium: "Inter-Medium",
-  bodySemiBold: "Inter-SemiBold",
-};
+import { getAPODData } from '../services/apodService';
+import { getAstronomyEvents } from '../services/astronomyEventsService';
+import { ApodData } from '../services/apodService';
+import { Event } from '../services/astronomyEventsService';
+import { Premium } from '../components/Premium';
+import { COLORS } from '../config/colors';
+import { FONTS } from '../config/fonts';
 
 interface Meditation {
   id: string;

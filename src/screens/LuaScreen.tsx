@@ -5,24 +5,8 @@ import MoonPhaseModal from '../components/MoonPhaseModal';
 import moonPhasesData from '../data/moon_phases.json';
 import { Ionicons } from '@expo/vector-icons';
 import { Image as ExpoImage } from 'expo-image';
-
-const COLORS = {
-  backgroundPrimary: '#050810',
-  backgroundSecondary: '#111528',
-  accentPrimary: '#8A4FFF',
-  textPrimary: '#FFFFFF',
-  textSecondary: '#E0E0E0',
-  textTertiary: '#A0A0B0',
-  accentSecondary: '#4ECDC4',
-};
-
-const FONTS = {
-  title: 'SpaceGrotesk-Bold',
-  titleMedium: 'SpaceGrotesk-Medium',
-  body: 'Inter-Regular',
-  bodySemiBold: 'Inter-SemiBold',
-  bodyMedium: 'Inter-Medium',
-};
+import { COLORS } from '../config/colors';
+import { FONTS } from '../config/fonts';
 
 export interface MoonPhase {
   name: string;

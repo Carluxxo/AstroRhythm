@@ -1,47 +1,19 @@
-// src/components/EventModal.tsx
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-  Modal,
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
-  Image,
   ScrollView,
   Dimensions,
+  Linking,
+  Alert,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
-import { X } from 'phosphor-react-native';
-
-// Interface for AstronomicalEvent (deve ser consistente com a usada na tela de eventos/dashboard)
-export interface AstronomicalEvent {
-  id: string;
-  title: string;
-  date: string; // Formato YYYY-MM-DD
-  description: string;
-  type: string;
-  image_url?: string;
-}
-
-// Colors from design_guidelines/color_palette.md
-const COLORS = {
-  baseSecondaryDark: '#111528',
-  textPrimary: '#FFFFFF',
-  textSecondary: '#E0E0E0',
-  textTertiary: '#A0A0B0',
-  accentPrimary: '#8A4FFF',
-  accentSecondary: '#4ECDC4',
-};
-
-// Typography from design_guidelines/typography.md
-const TYPOGRAPHY = {
-  titleFontFamily: 'SpaceGrotesk-Bold', // Placeholder - ensure loaded
-  bodyFontFamily: 'Inter-Regular', // Placeholder - ensure loaded
-  modalTitleSize: 22,
-  modalBodySize: 15,
-  modalLineHeight: 1.5 * 15, // Approx 22.5
-  dateTextSize: 14,
-};
+import { Ionicons } from '@expo/vector-icons';
+import { Event } from '../services/astronomyEventsService';
+import { COLORS } from '../config/colors';
+import { FONTS } from '../config/fonts';
 
 const ICON_SIZE_CLOSE = 28;
 const screenHeight = Dimensions.get('window').height;
@@ -143,8 +115,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   titleText: {
-    fontSize: TYPOGRAPHY.modalTitleSize,
-    fontFamily: TYPOGRAPHY.titleFontFamily,
+    fontSize: 24,
+    fontFamily: FONTS.title,
     color: COLORS.textPrimary,
     marginBottom: 8, // ligeiramente reduzido
     textAlign: 'center',
@@ -159,10 +131,10 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   descriptionText: {
-    fontSize: TYPOGRAPHY.modalBodySize,
-    fontFamily: TYPOGRAPHY.bodyFontFamily,
+    fontSize: 16,
+    fontFamily: FONTS.body,
     color: COLORS.textSecondary,
-    lineHeight: TYPOGRAPHY.modalLineHeight,
+    lineHeight: 16 * 1.6,
     textAlign: 'left',
   },
   footer: {
@@ -173,8 +145,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dateTextFooter: {
-    fontSize: TYPOGRAPHY.dateTextSize,
-    fontFamily: TYPOGRAPHY.bodyFontFamily,
+    fontSize: 14,
+    fontFamily: FONTS.body,
     color: COLORS.accentSecondary, // accent as requested
     marginTop: 2,
     textAlign: 'center',

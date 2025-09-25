@@ -1,20 +1,14 @@
 // src/services/apodService.ts
-import { createClient } from '@supabase/supabase-js';
-import { REACT_APP_SUPABASE_URL, REACT_APP_SUPABASE_ANON_KEY } from '@env';
+import { supabase } from '../config/supabaseConfig';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as dateFnsTz from 'date-fns-tz';
 import { parseISO, addDays, format, addSeconds } from 'date-fns';
 import { Image as ExpoImage } from 'expo-image';
 
-// Conexão com Supabase
-const supabaseUrl = REACT_APP_SUPABASE_URL;
-const supabaseAnonKey = REACT_APP_SUPABASE_ANON_KEY;
-
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('As variáveis de ambiente SUPABASE_URL e SUPABASE_ANON_KEY devem ser definidas.');
+// Verifica se o cliente Supabase está disponível
+if (!process.env.EXPO_PUBLIC_SUPABASE_URL || !process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY) {
+  console.error('As variáveis de ambiente SUPABASE_URL e SUPABASE_ANON_KEY devem ser definidas.');
 }
-
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 export interface ApodData {
   copyright?: string;

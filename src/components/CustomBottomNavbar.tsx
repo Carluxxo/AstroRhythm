@@ -1,26 +1,9 @@
-import React, { useRef, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Dimensions, Animated } from 'react-native';
-import { BlurView } from 'expo-blur';
-import { House, Books, CalendarBlank, Moon, User } from 'phosphor-react-native';
-import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { useNavbar } from '../contexts/NavbarContext'; // Importar o hook do contexto
-
-// Colors from design_guidelines/color_palette.md
-const COLORS = {
-  primaryHighlight: '#8A4FFF', // Roxo Elétrico
-  secondaryHighlight: '#4ECDC4', // Turquesa Brilhante
-  baseSecondaryDark: '#111528', // Azul Marinho Escuro (for blur tint)
-  textNeutralLight: '#E0E0E0', // Branco Gelo
-  textNeutralMedium: '#A0A0B0', // Cinza Claro Azulado
-  white: '#FFFFFF',
-};
-
-// Typography from design_guidelines/typography.md
-const TYPOGRAPHY = {
-  labelFontFamily: 'Inter-Regular',
-  labelFontSize: 11,
-  labelFontFamilyMedium: 'Inter-Medium',
-};
+import React from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { COLORS } from '../config/colors';
+import { FONTS } from '../config/fonts';
 
 const ICON_SIZE = 24;
 const NAVBAR_HEIGHT = 65;
@@ -185,12 +168,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   labelText: {
-    fontSize: TYPOGRAPHY.labelFontSize,
-    fontFamily: TYPOGRAPHY.labelFontFamily,
+    fontSize: 12,
+    fontFamily: FONTS.body,
     marginTop: 4,
   },
   labelTextFocused: {
-    fontFamily: TYPOGRAPHY.labelFontFamilyMedium, // Or Inter-Medium
+    fontFamily: FONTS.bodyMedium, // Or Inter-Medium
   },
   activeIndicatorPill: {
     position: 'absolute',

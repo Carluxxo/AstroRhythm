@@ -14,32 +14,27 @@ import {
 import { BlurView } from 'expo-blur';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
-import { supabase } from '../services/supabaseClient';
+import { supabase } from '../config/supabaseConfig';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../navigation/types';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { COLORS } from '../config/colors';
+import { FONTS } from '../config/fonts';
 
-// --- PALETA DE CORES ---
-const COLORS = {
-  backgroundPrimary: '#050810',
-  backgroundSecondary: '#111528',
-  backgroundTertiary: '#1E2245',
-  accentPrimary: '#8A4FFF',
-  accentSecondary: '#4ECDC4',
-  error: '#FF6B6B',
-  success: '#4ECDC4',
-  textPrimary: '#FFFFFF',
-  textSecondary: '#E0E0E0',
-  textTertiary: '#A0A0B0',
+// Função para formatar a data com inicial do mês maiúscula
+const formatJoinDate = (dateString: string) => {
+  const date = new Date(dateString);
+  const options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'long' };
+  let formatted = date.toLocaleDateString('pt-BR', options);
+  // Coloca a inicial do mês maiúscula
+  formatted = formatted.replace(/^([a-zà-ú])/i, (match) => match.toUpperCase());
+  // Troca \"Mês de Ano\" por \"Mês, Ano\"
+  formatted = formatted.replace(/ de /i, ', ');
+  return `Desde: ${formatted}`;
 };
 
-// --- TIPOGRAFIA ---
-const FONTS = {
-  title: 'SpaceGrotesk-Bold',
-  bodySemiBold: 'Inter-SemiBold',
-  bodyMedium: 'Inter-Medium',
-  body: 'Inter-Regular',
-};
+
 
 type LoginScreenNavigationProp = StackNavigationProp<RootStackParamList, 'LoginAccount'>;
 
@@ -109,8 +104,39 @@ const LoginAccountScreen = () => {
         // Incrementar tentativas de login
         const newAttempts = loginAttempts + 1;
         setLoginAttempts(newAttempts);
+      } else {
+        // Login bem-sucedido - buscar e armazenar os dados do usuário no cache
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) {
+          // Buscar username da tabela profiles
+          const { data: profileData, error: profileError } = await supabase
+            .from('profiles')
+            .select('username, created_at')
+            .eq('id', session.user.id)
+            .single();
+
+          if (!profileError && profileData) {
+            const userData = {
+              userName: profileData.username || "Explorador Cósmico",
+              joinDate: formatJoinDate(profileData.created_at || session.user.created_at),
+              meditationsCompleted: 0, // ou buscar dados reais de meditação
+              timeMeditating: "0min"   // ou buscar dados reais de tempo
+            };
+            
+            await AsyncStorage.setItem('userProfileData', JSON.stringify(userData));
+          } else {
+            // Fallback para user_metadata se profiles não existir
+            const userData = {
+              userName: session.user.user_metadata?.username || "Explorador Cósmico",
+              joinDate: formatJoinDate(session.user.created_at),
+              meditationsCompleted: 0,
+              timeMeditating: "0min"
+            };
+            
+            await AsyncStorage.setItem('userProfileData', JSON.stringify(userData));
+          }
+        }
       }
-      // Login bem-sucedido - a sessão será salva automaticamente pelo Supabase
       // O AppNavigator detectará a mudança e redirecionará para MainTabs
     } catch (err) {
       setLoginError('Não foi possível fazer login. Tente novamente.');

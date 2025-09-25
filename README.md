@@ -101,7 +101,7 @@ Prompt:
 gemini
 ```
 
-   * Copie e cole a versão em inglês do prompt (gerada pelo ChatGPT) diretamente no Gemini CLI.
+* Copie e cole a versão em inglês do prompt (gerada pelo ChatGPT) diretamente no Gemini CLI.
 
 > **Importante:** A IA é uma ferramenta para auxiliar na edição e modificação de código existente, não para substituir a criação de novos arquivos ou a execução de código.
 

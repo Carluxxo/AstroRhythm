@@ -1,36 +1,8 @@
-import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  Pressable,
-  TouchableOpacity,
-  StyleSheet,
-  GestureResponderEvent,
-} from 'react-native';
-import { BlurView } from 'expo-blur';
-import { Play, Pause, X } from 'phosphor-react-native';
-import { usePlayer } from '../contexts/PlayerContext';
-import {
-  useNavigation,
-  StackActions,
-} from '@react-navigation/native';
-import { StackNavigationProp } from '@react-navigation/stack';
-import { RootStackParamList } from '../navigation/types';
-import { Image as ExpoImage } from 'expo-image';
-
-const COLORS = {
-  primaryHighlight: '#8A4FFF',
-  textNeutralLight: '#E0E0E0',
-  white: '#FFFFFF',
-  backgroundSecondary: '#111528',
-};
-
-const TYPO = {
-  fontRegular: 'Inter-Regular',
-  fontMedium: 'Inter-Medium',
-  titleSize: 14,
-  artistSize: 12,
-};
+import React, { useState, useEffect } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Animated, Dimensions } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { COLORS } from '../config/colors';
+import { FONTS } from '../config/fonts';
 
 const ICON_SMALL = 20;
 const ICON_MED = 28;

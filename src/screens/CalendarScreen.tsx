@@ -21,28 +21,10 @@ import { RootStackParamList } from '../navigation/types';
 import { Ionicons } from '@expo/vector-icons';
 import eventJsonData from '../data/astronomical_events.json';
 import EventModal, { AstronomicalEvent as ModalEventType } from '../components/EventModal';
+import { COLORS } from '../config/colors';
+import { FONTS } from '../config/fonts';
 
 import { PanGestureHandler, State } from 'react-native-gesture-handler';
-
-const COLORS = {
-  backgroundPrimary: '#050810',
-  backgroundSecondary: '#111528',
-  backgroundTertiary: '#1E2245',
-  accentPrimary: '#8A4FFF',
-  accentSecondary: '#4ECDC4',
-  textPrimary: '#FFFFFF',
-  textSecondary: '#E0E0E0',
-  textTertiary: '#A0A0B0',
-  error: '#FF6B6B',
-};
-
-const FONTS = {
-  title: 'SpaceGrotesk-Bold',
-  titleMedium: 'SpaceGrotesk-Medium',
-  body: 'Inter-Regular',
-  bodyMedium: 'Inter-Medium',
-  bodySemiBold: 'Inter-SemiBold',
-};
 
 interface JsonEvent {
   id: string;
