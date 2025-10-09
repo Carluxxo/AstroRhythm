@@ -13,31 +13,11 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
-import { createClient } from '@supabase/supabase-js';
 import { BlurView } from 'expo-blur';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
-
-// --- ATENÇÃO: NÃO USAR EM PRODUÇÃO ---
-// Esta é a sua chave de service_role. Ela deve ser usada APENAS em um ambiente de servidor seguro, NUNCA no front-end.
-// Este código é fornecido apenas para que você possa testar a lógica durante o desenvolvimento.
-// Em produção: mova essa verificação para um endpoint seguro no servidor.
-const SUPABASE_URL = process.env.REACT_APP_SUPABASE_URL ?? '';
-const SUPABASE_SERVICE_ROLE_KEY = process.env.REACT_APP_SUPABASE_SERVICE_ROLE_KEY ?? '';
-const SUPABASE_ANON_KEY = process.env.REACT_APP_SUPABASE_ANON_KEY ?? '';
-
-const supabaseAdmin = SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY
-  ? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false,
-      },
-    })
-  : null;
-
-const supabase = SUPABASE_URL && SUPABASE_ANON_KEY
-  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-  : null;
+import { supabase } from '../services/supabaseClient';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // --- PALETA DE CORES ---
 const COLORS = {
@@ -155,35 +135,10 @@ const CreateAccountScreen = ({ navigation }: { navigation: any }) => {
       return;
     }
 
-    if (!supabaseAdmin) {
-      // se não tiver a service key no ambiente, pulamos a checagem (apenas dev)
-      setEmailError('');
-      return;
-    }
-
-    setIsEmailChecking(true);
-    try {
-      // chamamos listUsers sem filtros (tipagem do SDK costuma não aceitar 'filter' aqui)
-      // e checamos localmente se o e-mail já existe.
-      // OBS: isso não é ideal para grandes bases em produção — preferir endpoint server-side que use a Admin API com filtro.
-      const res: any = await supabaseAdmin.auth.admin.listUsers();
-      const users = (res?.data?.users) ?? (res?.users) ?? [];
-      const exists = users.some((u: any) => {
-        return !!u?.email && u.email.toLowerCase() === trimmed.toLowerCase();
-      });
-
-      if (exists) {
-        setEmailError('Este e-mail já está em uso.');
-      } else {
-        setEmailError('');
-      }
-    } catch (err: any) {
-      console.error('Erro inesperado na verificação de email:', err);
-      // não expomos erro técnico ao usuário, apenas mensagem amigável
-      setEmailError('Erro de verificação. Tente novamente.');
-    } finally {
-      setIsEmailChecking(false);
-    }
+    // For security reasons, we don't check if email already exists using Supabase admin API
+    // from the frontend. Instead, we let Supabase handle duplicate email detection
+    // during the sign up process.
+    setEmailError('');
   };
 
   // Chamado no onBlur do campo email
@@ -263,6 +218,41 @@ const CreateAccountScreen = ({ navigation }: { navigation: any }) => {
       if (error) {
         Alert.alert('Erro ao criar conta', error.message ?? String(error));
       } else if (data?.user) {
+        // Save user information after successful registration
+        const userData = {
+          email: data.user.email,
+          username: username.trim(),
+          created_at: data.user.created_at || new Date().toISOString()
+        };
+        
+        // Store user data in AsyncStorage for immediate access
+        await AsyncStorage.setItem('userProfileData', JSON.stringify(userData));
+        await AsyncStorage.setItem('userName', username.trim());
+        
+        // Create/update profile in Supabase profiles table
+        // For new registrations, we can directly use the returned user data
+        if (data.user) {
+          try {
+            const { error: profileError } = await supabase
+              .from('profiles')
+              .upsert({
+                id: data.user.id,
+                username: username.trim(),
+                email: data.user.email,
+                updated_at: new Date().toISOString()
+              }, {
+                onConflict: 'id'
+              });
+              
+            if (profileError) {
+              console.warn('Aviso ao criar/atualizar perfil (pode ser devido a RLS):', profileError.message);
+            }
+          } catch (profileError) {
+            // Handle RLS or other errors gracefully - don't block registration flow
+            console.warn('Aviso: Não foi possível atualizar o perfil imediatamente (RLS pode estar ativo):', profileError instanceof Error ? profileError.message : 'Erro desconhecido');
+          }
+        }
+        
         // Navegação atualizada com email e password (apenas dev — evitar passar senha em params em prod)
         navigation.navigate('WaitConfirm', { email: email.trim(), password });
       } else {

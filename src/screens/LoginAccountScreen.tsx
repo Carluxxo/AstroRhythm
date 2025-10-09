@@ -16,6 +16,7 @@ import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../services/supabaseClient';
 import { useNavigation } from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../navigation/types';
 
@@ -109,9 +110,69 @@ const LoginAccountScreen = () => {
         // Incrementar tentativas de login
         const newAttempts = loginAttempts + 1;
         setLoginAttempts(newAttempts);
+      } else {
+        // Login bem-sucedido - buscar e salvar informações do usuário
+        const { data: { user } } = await supabase.auth.getUser();
+        
+        if (user) {
+          // Buscar username da tabela profiles
+          const { data: profileData, error: profileError } = await supabase
+            .from('profiles')
+            .select('username, created_at')
+            .eq('id', user.id)
+            .single();
+
+          let username = 'Explorador Cósmico';
+          let created_at = user.created_at;
+
+          if (!profileError && profileData) {
+            username = profileData.username || 'Explorador Cósmico';
+            created_at = profileData.created_at || user.created_at;
+          } else {
+            // Fallback para user_metadata se profiles não existir
+            username = user.user_metadata?.username || 'Explorador Cósmico';
+          }
+
+          // Save user information
+          const userData = {
+            email: user.email,
+            username: username,
+            created_at: created_at
+          };
+          
+          await AsyncStorage.setItem('userProfileData', JSON.stringify(userData));
+          await AsyncStorage.setItem('userName', username);
+          
+          // Create/update profile in Supabase profiles table if it doesn't exist
+          // Only update if the authenticated user is the same as the one being updated
+          // This is required due to RLS policies in Supabase
+          const { data: { session } } = await supabase.auth.getSession();
+          
+          if (session && session.user.id === user.id) {
+            try {
+              const { error: profileUpdateError } = await supabase
+                .from('profiles')
+                .upsert({
+                  id: user.id,
+                  username: username,
+                  email: user.email,
+                  updated_at: new Date().toISOString()
+                }, {
+                  onConflict: 'id'
+                });
+                
+              if (profileUpdateError) {
+                console.warn('Aviso ao atualizar perfil (pode ser devido a RLS):', profileUpdateError.message);
+              }
+            } catch (profileUpdateError) {
+              // Handle RLS or other errors gracefully - don't block login flow
+              console.warn('Aviso: Não foi possível atualizar o perfil (RLS pode estar ativo):', profileUpdateError instanceof Error ? profileUpdateError.message : 'Erro desconhecido');
+            }
+          }
+        }
+        
+        // O AppNavigator detectará a mudança e redirecionará para MainTabs
       }
-      // Login bem-sucedido - a sessão será salva automaticamente pelo Supabase
-      // O AppNavigator detectará a mudança e redirecionará para MainTabs
     } catch (err) {
       setLoginError('Não foi possível fazer login. Tente novamente.');
       console.error('Erro no login:', err);

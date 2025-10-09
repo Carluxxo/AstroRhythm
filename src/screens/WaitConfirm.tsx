@@ -13,17 +13,10 @@ import {
 import { BlurView } from 'expo-blur';
 import LottieView from 'lottie-react-native';
 import { supabase } from '../services/supabaseClient';
-import { createClient } from '@supabase/supabase-js';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/types';
 import { useIsFocused } from '@react-navigation/native';
-
-// --- Supabase Admin Client ---
-const supabaseAdminUrl = process.env.REACT_APP_SUPABASE_URL!;
-const supabaseServiceKey = process.env.REACT_APP_SUPABASE_SERVICE_ROLE_KEY!;
-const supabaseAdmin = createClient(supabaseAdminUrl, supabaseServiceKey, {
-  auth: { autoRefreshToken: false, persistSession: false },
-});
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // --- Paleta e Tipografia ---
 const COLORS = {
@@ -62,40 +55,107 @@ const WaitConfirmScreen: React.FC<WaitConfirmScreenProps> = ({ route, navigation
   const scaleAnim = useRef(new Animated.Value(0)).current;
   const isFocused = useIsFocused();
 
-  // --- Verifica confirmação de email usando o email com o cliente ADMIN ---
+  // --- Verifica confirmação de email ---
   const checkEmailVerification = async () => {
     if (['verified', 'expired', 'error'].includes(status)) return;
 
     try {
-      const { data, error } = await supabaseAdmin.auth.admin.listUsers();
+      // Get current session to check if user is already authenticated
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       
-      if (error) {
-        console.error('Erro ao buscar usuários:', error.message);
-        return;
-      }
-
-      // Encontra o usuário pelo email
-      const user = data.users.find(u => u.email === email);
-      
-      if (!user) {
-        console.error('Usuário não encontrado.');
-        return;
-      }
-
-      if (user.email_confirmed_at) {
-        // Email confirmado. Faz o login silencioso no cliente principal.
-        const { error: signInError } = await supabase.auth.signInWithPassword({ 
-          email, 
-          password 
-        });
-
-        if (signInError) {
-          console.error('Erro ao fazer login:', signInError.message);
-          setStatus('error');
+      if (session) {
+        // If user already has a session, check if email is confirmed
+        const { data: { user } } = await supabase.auth.getUser();
+        
+        if (user && user.email_confirmed_at) {
+          setIsConfirmed(true);
+          setStatus('verified');
+          
+          // Limpa os intervalos
+          if (pollingRef.current) clearInterval(pollingRef.current);
+          if (timeoutRef.current) clearTimeout(timeoutRef.current);
           return;
         }
+      }
+      
+      // If no session, try to sign in to check email confirmation status
+      // We'll attempt login, and if it fails because email isn't confirmed,
+      // Supabase will tell us
+      const { error: signInError } = await supabase.auth.signInWithPassword({ 
+        email, 
+        password 
+      });
+
+      if (signInError) {
+        // If error is related to unconfirmed email, continue waiting
+        // Otherwise, there might be another issue
+        if (!signInError.message.toLowerCase().includes('email')) {
+          console.error('Erro ao fazer login:', signInError.message);
+        }
+        return;
+      }
+
+      // If login succeeds, check if email is confirmed
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user && user.email_confirmed_at) {
+        // Save user information after successful email confirmation
+        // Fetch username from profiles table
+        const { data: profileData, error: profileError } = await supabase
+          .from('profiles')
+          .select('username, created_at')
+          .eq('id', user.id)
+          .single();
+
+        let username = 'Explorador Cósmico';
+        let created_at = user.created_at;
+
+        if (!profileError && profileData) {
+          username = profileData.username || 'Explorador Cósmico';
+          created_at = profileData.created_at || user.created_at;
+        } else {
+          // Fallback to user metadata
+          username = user.user_metadata?.username || 'Explorador Cósmico';
+        }
+
+        // Save user data
+        const userData = {
+          email: user.email,
+          username: username,
+          created_at: created_at
+        };
         
+        await AsyncStorage.setItem('userProfileData', JSON.stringify(userData));
+        await AsyncStorage.setItem('userName', username);
+        
+        // Create/update profile in Supabase profiles table
+        // Only update if the authenticated user is the same as the one being updated
+        // This is required due to RLS policies in Supabase
+        const { data: { session } } = await supabase.auth.getSession();
+        
+        if (session && session.user.id === user.id) {
+          try {
+            const { error: profileUpdateError } = await supabase
+              .from('profiles')
+              .upsert({
+                id: user.id,
+                username: username,
+                email: user.email,
+                updated_at: new Date().toISOString()
+              }, {
+                onConflict: 'id'
+              });
+              
+            if (profileUpdateError) {
+              console.warn('Aviso ao atualizar perfil (pode ser devido a RLS):', profileUpdateError.message);
+            }
+          } catch (profileUpdateError) {
+            // Handle RLS or other errors gracefully - don't block the flow
+            console.warn('Aviso: Não foi possível atualizar o perfil (RLS pode estar ativo):', profileUpdateError instanceof Error ? profileUpdateError.message : 'Erro desconhecido');
+          }
+        }
+
         setIsConfirmed(true);
+        setStatus('verified');
         
         // Limpa os intervalos
         if (pollingRef.current) clearInterval(pollingRef.current);
