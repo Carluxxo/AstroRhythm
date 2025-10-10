@@ -56,7 +56,6 @@ function thresholdUtcForSaopauloDate(nextDay: Date): Date {
 
 function shouldUpdateCache(cachedDate: string | null): boolean {
   if (!cachedDate) {
-    console.log('Cache: Não encontrado. Necessário buscar novos dados.');
     return true;
   }
 
