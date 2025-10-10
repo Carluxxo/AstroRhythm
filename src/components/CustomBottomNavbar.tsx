@@ -90,7 +90,7 @@ const CustomBottomNavbar: React.FC<BottomTabBarProps> = ({ state, descriptors, n
                 return <House size={ICON_SIZE} color={color} weight={isFocused ? 'fill' : 'regular'} />;
               case 'Coleção':
                 return <Books size={ICON_SIZE} color={color} weight={isFocused ? 'fill' : 'regular'} />;
-              case 'Agenda':
+              case 'Calendar':
                 return <CalendarBlank size={ICON_SIZE} color={color} weight={isFocused ? 'fill' : 'regular'} />;
               case 'Lua':
                 return <Moon size={ICON_SIZE} color={color} weight={isFocused ? 'fill' : 'regular'} />;

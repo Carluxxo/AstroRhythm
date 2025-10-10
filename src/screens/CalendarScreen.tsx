@@ -212,8 +212,8 @@ const CalendarScreen = () => {
       }
       <View style={styles.eventCardContent}>
         <View style={styles.eventDate}>
-          <Text style={styles.eventDay}>{item.day}</Text>
-          <Text style={styles.eventMonth}>{monthNames[item.month -1].substring(0,3).toUpperCase()}</Text>
+          <Text style={[styles.eventDay, { color: item.color || COLORS.textPrimary }]}>{item.day}</Text>
+          <Text style={[styles.eventMonth, { color: item.color ? item.color + '80' : COLORS.textTertiary }]}>{monthNames[item.month -1].substring(0,3).toUpperCase()}</Text>
         </View>
         <View style={styles.eventInfo}>
           <Text style={styles.eventTitle} numberOfLines={1}>{item.title}</Text>
