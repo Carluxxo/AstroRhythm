@@ -25,6 +25,7 @@ import { getAPODData, ApodData } from "../services/apodService";
 import ApodModal from "../components/ApodModal";
 import Premium from "../components/Premium";
 import { supabase } from "../services/supabaseClient";
+import { useUser } from "../contexts/UserContext";
 import { COLORS, TYPOGRAPHY as FONTS } from "../styles/colors";
 
 // Importar dados (serão substituídos ou complementados)
@@ -74,6 +75,7 @@ type DashboardScreenNavigationProp = StackNavigationProp<
 const DashboardScreen = () => {
   const navigation = useNavigation<DashboardScreenNavigationProp>();
   const route = useRoute();
+  const { isPremium } = useUser(); // Get user premium status
   const [apodData, setApodData] = useState<ApodData | null>(null);
   const [apodLoading, setApodLoading] = useState(true);
   const [apodError, setApodError] = useState<string | null>(null);
@@ -221,10 +223,17 @@ const DashboardScreen = () => {
 
     try {
       const allMeditations = meditationJsonData as Meditation[];
-      const nonPremiumMeditations = allMeditations.filter(
-        (m) => !m.is_premium
-      );
-      const shuffled = nonPremiumMeditations.sort(() => 0.5 - Math.random());
+      let availableMeditations;
+      
+      if (isPremium) {
+        // Premium users can access all meditations
+        availableMeditations = allMeditations;
+      } else {
+        // Non-premium users only see non-premium meditations
+        availableMeditations = allMeditations.filter((m) => !m.is_premium);
+      }
+      
+      const shuffled = availableMeditations.sort(() => 0.5 - Math.random());
       setRecommendedMeditations(shuffled.slice(0, 2));
     } catch (e) {
       console.error("Failed to load recommended meditations:", e);

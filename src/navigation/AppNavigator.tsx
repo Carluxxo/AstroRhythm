@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { supabase } from '../services/supabaseClient';
 import { RootStackParamList } from './types';
+import { UserProvider } from '../contexts/UserContext';
 
 import OnboardingScreen from '../screens/OnboardingScreen';
 import DashboardScreen from '../screens/DashboardScreen';
@@ -68,23 +69,25 @@ const AppNavigator = () => {
   }
 
   return (
-    <Stack.Navigator
-      screenOptions={{ headerShown: false, cardStyle: { backgroundColor: '#050810' } }}
-    >
-      {session && session.user ? (
-        <>
-          <Stack.Screen name="MainTabs" component={MainTabNavigator} />
-          <Stack.Screen name="Player" component={PlayerScreen} />
-        </>
-      ) : (
-        <>
-          <Stack.Screen name="Onboarding" component={OnboardingScreen} />
-          <Stack.Screen name="CreateAccount" component={CreateAccountScreen} />
-          <Stack.Screen name="WaitConfirm" component={WaitConfirm} />
-          <Stack.Screen name="LoginAccount" component={LoginAccountScreen} />
-        </>
-      )}
-    </Stack.Navigator>
+    <UserProvider>
+      <Stack.Navigator
+        screenOptions={{ headerShown: false, cardStyle: { backgroundColor: '#050810' } }}
+      >
+        {session && session.user ? (
+          <>
+            <Stack.Screen name="MainTabs" component={MainTabNavigator} />
+            <Stack.Screen name="Player" component={PlayerScreen} />
+          </>
+        ) : (
+          <>
+            <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+            <Stack.Screen name="CreateAccount" component={CreateAccountScreen} />
+            <Stack.Screen name="WaitConfirm" component={WaitConfirm} />
+            <Stack.Screen name="LoginAccount" component={LoginAccountScreen} />
+          </>
+        )}
+      </Stack.Navigator>
+    </UserProvider>
   );
 };
 

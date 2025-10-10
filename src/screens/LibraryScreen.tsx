@@ -21,6 +21,7 @@ import meditationJsonData from "../data/meditations.json";
 import { usePlayer, Track } from "../contexts/PlayerContext";
 import Premium from "../components/Premium";
 import { useNavbar } from "../contexts/NavbarContext"; // Importar o contexto
+import { useUser } from "../contexts/UserContext"; // Import User Context
 import { COLORS, TYPOGRAPHY as FONTS } from "../styles/colors";
 
 interface Meditation extends Track {
@@ -45,6 +46,7 @@ type LibraryScreenNavigationProp = StackNavigationProp<
 const LibraryScreen = () => {
   const navigation = useNavigation<LibraryScreenNavigationProp>();
   const { hideNavbar, showNavbar } = useNavbar(); // Usar o contexto da navbar
+  const { isPremium } = useUser(); // Get user premium status
   const {
     currentTrack,
     isPlaying,
@@ -124,28 +126,41 @@ const LibraryScreen = () => {
       return meditations.filter(med => isFavorite(med.id));
     }
     if (selectedCategory === "Premium") {
+      // Show meditations marked as premium in the JSON (this is for organization)
       return meditations.filter(item => item.is_premium);
     }
     if (selectedCategory === "Gratuito") {
+      // Show non-premium meditations (available to all users)
       return meditations.filter(item => !item.is_premium);
     }
     return meditations.filter(item => item.category === selectedCategory);
   }, [meditations, selectedCategory, isFavorite]);
 
   const featuredMeditation = useMemo(() => {
-    return (
-      meditations.find(m => !m.is_premium && m.id === "med_003") ||
-      meditations.find(m => !m.is_premium)
-    );
-  }, [meditations]);
+    if (isPremium) {
+      // If user is premium, they can see any meditation as featured
+      return (
+        meditations.find(m => m.id === "med_003") ||
+        meditations.find(m => m) // Any meditation if med_003 doesn't exist
+      );
+    } else {
+      // If user is not premium, only show non-premium meditations as featured
+      return (
+        meditations.find(m => !m.is_premium && m.id === "med_003") ||
+        meditations.find(m => !m.is_premium)
+      );
+    }
+  }, [meditations, isPremium]);
 
   const handleMeditationPress = (item: Meditation) => {
-    if (item.is_premium) {
+    if (item.is_premium && !isPremium) {
+      // User is not premium and trying to access premium content
       // Esconder a navbar com animação
       hideNavbar();
       // Abrir modal Premium após a navbar estar escondida
       setTimeout(() => setShowPremiumModal(true), 300);
     } else {
+      // User can access this meditation (either it's free or they're premium)
       const params: PlayerScreenParams = {
         id: item.id,
         title: item.title,

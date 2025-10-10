@@ -41,10 +41,10 @@ function thresholdUtcForSaopauloDate(nextDay: Date): Date {
       const d = maybeFn(`${nextDayStr} 02:00:00`, TIMEZONE_SAO_PAULO);
       return addSeconds(d, 1);
     } catch (err) {
-      console.warn('date-fns-tz.zonedTimeToUtc existia mas falhou ao executar, caindo no fallback:', err);
+      // Using fallback due to date-fns-tz error
     }
   } else {
-    console.debug('date-fns-tz.zonedTimeToUtc não disponível em runtime; usando fallback -03:00.');
+    // Using fallback due to date-fns-tz not available
   }
 
   const y = nextDay.getUTCFullYear();
@@ -74,23 +74,16 @@ function shouldUpdateCache(cachedDate: string | null): boolean {
       const cachedDayFormatted = format(parsed, 'yyyy-MM-dd');
       
       if (todayFormatted !== cachedDayFormatted) {
-        console.log(
-          `Cache: Atualizando dados diários para ${todayFormatted} (>= 02:00:01 ${TIMEZONE_SAO_PAULO}). Será verificado se há novos dados disponíveis.`
-        );
+        // Time to update for a new day
         return true;
       } else {
         // This is the same day as the cached data, but we're past the update threshold
         // This means we need to check for updated data for the same day
-        console.log(
-          `Cache: Verificando se há dados atualizados para ${cachedDayFormatted} (>= 02:00:01 ${TIMEZONE_SAO_PAULO}).`
-        );
         return true;
       }
     }
 
-    console.log(
-      `Cache: Dados de ${cachedDate} ainda são válidos (atualização agendada para ${format(nextDay, 'yyyy-MM-dd')} às 02:00:01 ${TIMEZONE_SAO_PAULO}).`
-    );
+    // Cache is still valid
     return false;
   } catch (err) {
     console.warn('Erro ao verificar validade do cache, forçando atualização.', err);
@@ -161,12 +154,9 @@ export async function getAPODData(): Promise<ApodData> {
     const cachedRawData = await AsyncStorage.getItem(APOD_CACHE_KEY);
 
     if (cachedRawData && !shouldUpdateCache(cachedDate)) {
-      console.log('Usando dados do cache do AsyncStorage.');
       const data: ApodData = JSON.parse(cachedRawData);
       return data;
     }
-
-    console.log('Buscando novos dados do Supabase...');
 
     const { data, error } = await supabase
       .from('apod')
@@ -178,7 +168,6 @@ export async function getAPODData(): Promise<ApodData> {
     if (error) {
       console.error('Erro ao buscar dados do Supabase:', error);
       if (cachedRawData) {
-        console.log('Usando cache antigo como fallback devido ao erro no Supabase.');
         return JSON.parse(cachedRawData) as ApodData;
       }
       throw new Error('Não foi possível buscar os dados do Supabase e não há cache disponível.');
@@ -200,7 +189,6 @@ export async function getAPODData(): Promise<ApodData> {
     if (data.media_type === 'image') {
       try {
         // @ts-ignore
-        console.log('Pré-carregando a nova imagem do APOD...');
         await ExpoImage.prefetch(data.url);
       } catch (prefetchErr) {
         console.warn('Falha ao pré-carregar a imagem do APOD (não fatal):', prefetchErr);
@@ -210,9 +198,6 @@ export async function getAPODData(): Promise<ApodData> {
     if (shouldUpdateCacheEntry) {
       await AsyncStorage.setItem(APOD_CACHE_KEY, JSON.stringify(data));
       await AsyncStorage.setItem(APOD_CACHE_DATE_KEY, apodDate);
-      console.log(`Dados e imagem atualizados no cache do AsyncStorage para a data ${apodDate}.`);
-    } else {
-      console.log(`Dados já estavam atualizados para a data ${apodDate}. Cache não modificado.`);
     }
 
     return data as ApodData;
