@@ -23,25 +23,7 @@ export interface AstronomicalEvent {
   image_url?: string;
 }
 
-// Colors from design_guidelines/color_palette.md
-const COLORS = {
-  baseSecondaryDark: '#111528',
-  textPrimary: '#FFFFFF',
-  textSecondary: '#E0E0E0',
-  textTertiary: '#A0A0B0',
-  accentPrimary: '#8A4FFF',
-  accentSecondary: '#4ECDC4',
-};
-
-// Typography from design_guidelines/typography.md
-const TYPOGRAPHY = {
-  titleFontFamily: 'SpaceGrotesk-Bold', // Placeholder - ensure loaded
-  bodyFontFamily: 'Inter-Regular', // Placeholder - ensure loaded
-  modalTitleSize: 22,
-  modalBodySize: 15,
-  modalLineHeight: 1.5 * 15, // Approx 22.5
-  dateTextSize: 14,
-};
+import { COLORS, TYPOGRAPHY } from '../styles/colors';
 
 const ICON_SIZE_CLOSE = 28;
 const screenHeight = Dimensions.get('window').height;

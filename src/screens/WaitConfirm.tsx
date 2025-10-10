@@ -17,23 +17,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/types';
 import { useIsFocused } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-// --- Paleta e Tipografia ---
-const COLORS = {
-  backgroundPrimary: '#050810',
-  backgroundSecondary: '#111528',
-  accentPrimary: '#8A4FFF',
-  textPrimary: '#FFFFFF',
-  textSecondary: '#E0E0E0',
-  success: '#4ECDC4',
-  error: '#FF6B6B',
-};
-
-const FONTS = {
-  title: 'SpaceGrotesk-Bold',
-  bodySemiBold: 'Inter-SemiBold',
-  body: 'Inter-Regular',
-};
+import { COLORS, TYPOGRAPHY as FONTS } from '../styles/colors';
 
 // --- Props ---
 interface WaitConfirmScreenProps {

@@ -12,24 +12,7 @@ import {
 import SunCalc from "suncalc";
 import MoonPhaseModal from "../components/MoonPhaseModal";
 import moonPhasesData from "../data/moon_phases.json";
-
-const COLORS = {
-  backgroundPrimary: "#050810",
-  backgroundSecondary: "#111528",
-  accentPrimary: "#8A4FFF",
-  textPrimary: "#FFFFFF",
-  textSecondary: "#E0E0E0",
-  textTertiary: "#A0A0B0",
-  accentSecondary: "#4ECDC4",
-};
-
-const FONTS = {
-  title: "SpaceGrotesk-Bold",
-  titleMedium: "SpaceGrotesk-Medium",
-  body: "Inter-Regular",
-  bodySemiBold: "Inter-SemiBold",
-  bodyMedium: "Inter-Medium",
-};
+import { COLORS, TYPOGRAPHY as FONTS } from "../styles/colors";
 
 export interface MoonPhase {
   name: string;

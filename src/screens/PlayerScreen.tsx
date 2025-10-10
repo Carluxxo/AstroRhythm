@@ -10,27 +10,7 @@ import { Play, Pause, SkipForward, SkipBack, Shuffle, Repeat, Heart } from "phos
 import { Image as ExpoImage } from 'expo-image'; // Importado o ExpoImage
 
 import { usePlayer, Track } from "../contexts/PlayerContext";
-
-// --- Cores (Reutilizando) ---
-const COLORS = {
-  backgroundPrimary: "#050810",
-  backgroundSecondary: "#111528",
-  accentPrimary: "#8A4FFF",
-  accentSecondary: "#4ECDC4",
-  accentTertiary: "#FF6B6B",
-  textPrimary: "#FFFFFF",
-  textSecondary: "#E0E0E0",
-  textTertiary: "#A0A0B0",
-};
-
-// --- Fontes (Reutilizando) ---
-const FONTS = {
-  title: "SpaceGrotesk-Bold", 
-  titleMedium: "SpaceGrotesk-Medium",
-  body: "Inter-Regular",
-  bodyMedium: "Inter-Medium",
-  bodySemiBold: "Inter-SemiBold",
-};
+import { COLORS, TYPOGRAPHY as FONTS } from "../styles/colors";
 
 type PlayerScreenNavigationProp = StackNavigationProp<RootStackParamList, "Player">;
 type PlayerScreenRouteProp = RouteProp<RootStackParamList, "Player">;

@@ -16,6 +16,7 @@
     "@react-navigation/native": "^7.1.17",
     "@react-navigation/native-stack": "^7.3.25",
     "@react-navigation/stack": "^7.4.7",
+    "@supabase/mcp-server-supabase": "^0.5.6",
     "@supabase/supabase-js": "^2.57.4",
     "babel-plugin-module-resolver": "^5.0.2",
     "date-fns": "^4.1.0",
@@ -43,8 +44,7 @@
     "react-native-svg": "^15.12.1",
     "react-native-url-polyfill": "^2.0.0",
     "react-native-worklets": "0.5.1",
-    "suncalc": "^1.9.0",
-    "supabase": "^2.39.2"
+    "suncalc": "^1.9.0"
   },
   "devDependencies": {
     "@babel/core": "^7.26.0",
@@ -55,6 +55,7 @@
     "babel-preset-expo": "^54.0.1",
     "metro-react-native-babel-transformer": "^0.77.0",
     "react-native-svg-transformer": "^1.5.1",
+    "supabase": "^2.48.3",
     "typescript": "~5.9.2"
   },
   "private": true

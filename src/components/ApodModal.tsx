@@ -3,24 +3,7 @@ import { Modal, View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions
 import { BlurView } from 'expo-blur';
 import { Image as ExpoImage } from 'expo-image';
 import { ApodData } from '../services/apodService'; // Assuming ApodData interface is exported
-
-// Colors from design_guidelines/color_palette.md
-const COLORS = {
-  baseSecondaryDark: '#111528',
-  textPrimary: '#FFFFFF',
-  textSecondary: '#E0E0E0',
-  textTertiary: '#A0A0B0',
-  accentPrimary: '#8A4FFF',
-};
-
-// Typography from design_guidelines/typography.md
-const TYPOGRAPHY = {
-  titleFontFamily: 'SpaceGrotesk-Bold',
-  bodyFontFamily: 'Inter-Regular',
-  modalTitleSize: 22,
-  modalBodySize: 15,
-  modalLineHeight: 1.5 * 15,
-};
+import { COLORS, TYPOGRAPHY } from '../styles/colors';
 
 const screenHeight = Dimensions.get('window').height;
 const screenWidth = Dimensions.get('window').width;

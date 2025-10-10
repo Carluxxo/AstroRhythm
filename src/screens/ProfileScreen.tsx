@@ -8,27 +8,7 @@ import { Ionicons, Feather } from '@expo/vector-icons';
 import { supabase } from '../services/supabaseClient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// --- Cores ---
-const COLORS = {
-  backgroundPrimary: '#050810',
-  backgroundSecondary: '#111528',
-  backgroundTertiary: '#1E2245',
-  accentPrimary: '#8A4FFF',
-  accentSecondary: '#4ECDC4',
-  textPrimary: '#FFFFFF',
-  textSecondary: '#E0E0E0',
-  textTertiary: '#A0A0B0',
-  error: '#FF6B6B',
-};
-
-// --- Fontes ---
-const FONTS = {
-  title: 'SpaceGrotesk-Bold',
-  titleMedium: 'SpaceGrotesk-Medium',
-  body: 'Inter-Regular',
-  bodyMedium: 'Inter-Medium',
-  bodySemiBold: 'Inter-SemiBold',
-};
+import { COLORS, TYPOGRAPHY as FONTS } from '../styles/colors';
 
 type ProfileScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Profile'>;
 

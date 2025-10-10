@@ -4,23 +4,7 @@ import { BlurView } from 'expo-blur';
 import { House, Books, CalendarBlank, Moon, User } from 'phosphor-react-native';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useNavbar } from '../contexts/NavbarContext'; // Importar o hook do contexto
-
-// Colors from design_guidelines/color_palette.md
-const COLORS = {
-  primaryHighlight: '#8A4FFF', // Roxo Elétrico
-  secondaryHighlight: '#4ECDC4', // Turquesa Brilhante
-  baseSecondaryDark: '#111528', // Azul Marinho Escuro (for blur tint)
-  textNeutralLight: '#E0E0E0', // Branco Gelo
-  textNeutralMedium: '#A0A0B0', // Cinza Claro Azulado
-  white: '#FFFFFF',
-};
-
-// Typography from design_guidelines/typography.md
-const TYPOGRAPHY = {
-  labelFontFamily: 'Inter-Regular',
-  labelFontSize: 11,
-  labelFontFamilyMedium: 'Inter-Medium',
-};
+import { COLORS, TYPOGRAPHY } from '../styles/colors';
 
 const ICON_SIZE = 24;
 const NAVBAR_HEIGHT = 65;

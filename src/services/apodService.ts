@@ -68,14 +68,28 @@ function shouldUpdateCache(cachedDate: string | null): boolean {
     const now = new Date();
 
     if (now.getTime() >= thresholdUtc.getTime()) {
-      console.log(
-        `Cache: Data ${cachedDate} expirou (>= ${format(nextDay, 'yyyy-MM-dd')} 02:00:01 ${TIMEZONE_SAO_PAULO}). Será atualizado.`
-      );
-      return true;
+      // Check if we've already updated today (to avoid multiple updates in same day)
+      const today = new Date();
+      const todayFormatted = format(today, 'yyyy-MM-dd');
+      const cachedDayFormatted = format(parsed, 'yyyy-MM-dd');
+      
+      if (todayFormatted !== cachedDayFormatted) {
+        console.log(
+          `Cache: Atualizando dados diários para ${todayFormatted} (>= 02:00:01 ${TIMEZONE_SAO_PAULO}). Será verificado se há novos dados disponíveis.`
+        );
+        return true;
+      } else {
+        // This is the same day as the cached data, but we're past the update threshold
+        // This means we need to check for updated data for the same day
+        console.log(
+          `Cache: Verificando se há dados atualizados para ${cachedDayFormatted} (>= 02:00:01 ${TIMEZONE_SAO_PAULO}).`
+        );
+        return true;
+      }
     }
 
     console.log(
-      `Cache: Data ${cachedDate} ainda é válido (válido até ${format(nextDay, 'yyyy-MM-dd')} 02:00:01 ${TIMEZONE_SAO_PAULO}).`
+      `Cache: Dados de ${cachedDate} ainda são válidos (atualização agendada para ${format(nextDay, 'yyyy-MM-dd')} às 02:00:01 ${TIMEZONE_SAO_PAULO}).`
     );
     return false;
   } catch (err) {
@@ -179,6 +193,10 @@ export async function getAPODData(): Promise<ApodData> {
       apodDate = format(parseISO(apodDate), 'yyyy-MM-dd');
     } catch {}
 
+    // Only update cache if we have new data for a different date, or if there was no cached data before
+    // This prevents unnecessary updates with identical data
+    const shouldUpdateCacheEntry = !cachedDate || cachedDate !== apodDate;
+
     if (data.media_type === 'image') {
       try {
         // @ts-ignore
@@ -189,9 +207,13 @@ export async function getAPODData(): Promise<ApodData> {
       }
     }
 
-    await AsyncStorage.setItem(APOD_CACHE_KEY, JSON.stringify(data));
-    await AsyncStorage.setItem(APOD_CACHE_DATE_KEY, apodDate);
-    console.log('Dados e imagem salvos no cache do AsyncStorage.');
+    if (shouldUpdateCacheEntry) {
+      await AsyncStorage.setItem(APOD_CACHE_KEY, JSON.stringify(data));
+      await AsyncStorage.setItem(APOD_CACHE_DATE_KEY, apodDate);
+      console.log(`Dados e imagem atualizados no cache do AsyncStorage para a data ${apodDate}.`);
+    } else {
+      console.log(`Dados já estavam atualizados para a data ${apodDate}. Cache não modificado.`);
+    }
 
     return data as ApodData;
   } catch (err) {

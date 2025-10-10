@@ -19,28 +19,7 @@ import { useNavigation } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../navigation/types';
-
-// --- PALETA DE CORES ---
-const COLORS = {
-  backgroundPrimary: '#050810',
-  backgroundSecondary: '#111528',
-  backgroundTertiary: '#1E2245',
-  accentPrimary: '#8A4FFF',
-  accentSecondary: '#4ECDC4',
-  error: '#FF6B6B',
-  success: '#4ECDC4',
-  textPrimary: '#FFFFFF',
-  textSecondary: '#E0E0E0',
-  textTertiary: '#A0A0B0',
-};
-
-// --- TIPOGRAFIA ---
-const FONTS = {
-  title: 'SpaceGrotesk-Bold',
-  bodySemiBold: 'Inter-SemiBold',
-  bodyMedium: 'Inter-Medium',
-  body: 'Inter-Regular',
-};
+import { COLORS, TYPOGRAPHY as FONTS } from '../styles/colors';
 
 type LoginScreenNavigationProp = StackNavigationProp<RootStackParamList, 'LoginAccount'>;
 

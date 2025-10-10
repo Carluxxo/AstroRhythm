@@ -23,29 +23,7 @@ if (Platform.OS === "android") {
 }
 
 const { height: SCREEN_HEIGHT, width: SCREEN_WIDTH } = Dimensions.get("window");
-
-const COLORS = {
-  backgroundPrimary: "#050810",
-  backgroundSecondary: "#111528",
-  backgroundTertiary: "#1E2245",
-  accentPrimary: "#8A4FFF",
-  accentSecondary: "#4ECDC4",
-  accentTertiary: "#FF6B6B",
-  accentQuaternary: "#F7B801",
-  textPrimary: "#FFFFFF",
-  textSecondary: "#E0E0E0",
-  textTertiary: "#A0A0B0",
-  borderSubtle: "#606075",
-  error: "#FF6B6B",
-};
-
-const FONTS = {
-  title: "SpaceGrotesk-Bold",
-  titleMedium: "SpaceGrotesk-Medium",
-  body: "Inter-Regular",
-  bodyMedium: "Inter-Medium",
-  bodySemiBold: "Inter-SemiBold",
-};
+import { COLORS, TYPOGRAPHY as FONTS } from '../styles/colors';
 
 interface PremiumProps {
   visible: boolean;
@@ -158,7 +136,7 @@ const Premium: React.FC<PremiumProps> = ({ visible, onClose }) => {
 
       if (scrollViewRef.current) {
         scrollViewRef.current.scrollTo({
-          x: ITEM_SIZE * START_INDEX,
+          x: START_INDEX * ITEM_SIZE + (SCREEN_WIDTH - CARD_WIDTH) / 2,
           animated: false,
         });
       }
@@ -196,9 +174,8 @@ const Premium: React.FC<PremiumProps> = ({ visible, onClose }) => {
     {
       useNativeDriver: false,
       listener: (event: any) => {
-        const newIndex = Math.round(
-          event.nativeEvent.contentOffset.x / ITEM_SIZE
-        );
+        const adjustedOffset = event.nativeEvent.contentOffset.x - (SCREEN_WIDTH - CARD_WIDTH) / 2;
+        const newIndex = Math.max(0, Math.min(plans.length - 1, Math.round(adjustedOffset / ITEM_SIZE)));
         setActivePlanIndex(newIndex);
       },
     }
@@ -239,14 +216,14 @@ const Premium: React.FC<PremiumProps> = ({ visible, onClose }) => {
             showsHorizontalScrollIndicator={false}
             onScroll={onScroll}
             scrollEventThrottle={16}
-            snapToInterval={ITEM_SIZE}
+            snapToOffsets={[...plans.map((_, i) => i * ITEM_SIZE + (SCREEN_WIDTH - CARD_WIDTH) / 2)]}
             decelerationRate="fast"
-            contentContainerStyle={styles.carouselContainer}
+            contentContainerStyle={[
+              styles.carouselContainer,
+              { paddingHorizontal: (SCREEN_WIDTH - CARD_WIDTH) / 2 },
+            ]}
           >
             {plans.map((plan, i) => {
-              const isFirst = i === 0;
-              const isLast = i === plans.length - 1;
-
               const scale = scrollX.interpolate({
                 inputRange: [
                   (i - 1) * ITEM_SIZE,
@@ -276,13 +253,8 @@ const Premium: React.FC<PremiumProps> = ({ visible, onClose }) => {
                       shadowColor: plan.buttonColor,
                       shadowOpacity: shadowOpacity,
                       transform: [{ scale }],
-                      // Lógica de margem corrigida para centralização universal
-                      marginLeft: isFirst
-                        ? (SCREEN_WIDTH - CARD_WIDTH) / 2
-                        : CARD_SPACING / 2,
-                      marginRight: isLast
-                        ? (SCREEN_WIDTH - CARD_WIDTH) / 2
-                        : CARD_SPACING / 2,
+                      marginLeft: i === 0 ? 0 : CARD_SPACING,
+                      marginRight: i === plans.length - 1 ? 0 : CARD_SPACING,
                     },
                   ]}
                 >
@@ -332,7 +304,7 @@ const Premium: React.FC<PremiumProps> = ({ visible, onClose }) => {
               onPress={() => {
                 if (scrollViewRef.current) {
                   scrollViewRef.current.scrollTo({
-                    x: ITEM_SIZE * i,
+                    x: i * ITEM_SIZE + (SCREEN_WIDTH - CARD_WIDTH) / 2,
                     animated: true,
                   });
                   setActivePlanIndex(i);
@@ -437,6 +409,7 @@ const styles = StyleSheet.create({
   carouselContainer: {
     flexDirection: "row",
     alignItems: "center",
+    paddingVertical: 20,
   },
   planCard: {
     backgroundColor: COLORS.backgroundTertiary,

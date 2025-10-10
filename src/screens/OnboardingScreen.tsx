@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../navigation/types';
+import { COLORS } from '../styles/colors';
 
 type OnboardingScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Onboarding'>;
 
@@ -74,17 +75,17 @@ const styles = StyleSheet.create({
   logo: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: COLORS.textPrimary,
     marginBottom: 8,
   },
   tagline: {
     fontSize: 18,
-    color: '#FFFFFF',
+    color: COLORS.textPrimary,
     textAlign: 'center',
   },
   description: {
     fontSize: 16,
-    color: '#FFFFFF',
+    color: COLORS.textPrimary,
     textAlign: 'center',
     lineHeight: 24,
     marginBottom: 40,
@@ -94,25 +95,25 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   primaryButton: {
-    backgroundColor: '#8A4FFF', // Cor primária de destaque
+    backgroundColor: COLORS.accentPrimary, // Cor primária de destaque
     paddingVertical: 16,
     borderRadius: 50,
     alignItems: 'center',
   },
   primaryButtonText: {
-    color: '#FFFFFF',
+    color: COLORS.textPrimary,
     fontSize: 16,
     fontWeight: 'bold',
   },
   secondaryButton: {
     borderWidth: 1,
-    borderColor: '#8A4FFF',
+    borderColor: COLORS.accentPrimary,
     paddingVertical: 16,
     borderRadius: 50,
     alignItems: 'center',
   },
   secondaryButtonText: {
-    color: '#FFFFFF',
+    color: COLORS.textPrimary,
     fontSize: 16,
   },
 });

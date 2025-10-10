@@ -6,21 +6,7 @@ import { X } from 'phosphor-react-native';
 // Assuming moon phase data structure
 import { MoonPhase } from '../screens/LuaScreen'; // We will export this type from LuaScreen
 
-// Colors and Typography from design guidelines
-const COLORS = {
-  baseSecondaryDark: '#111528',
-  textPrimary: '#FFFFFF',
-  textSecondary: '#E0E0E0',
-  accentPrimary: '#8A4FFF',
-};
-
-const TYPOGRAPHY = {
-  titleFontFamily: 'SpaceGrotesk-Bold',
-  bodyFontFamily: 'Inter-Regular',
-  modalTitleSize: 24,
-  modalBodySize: 16,
-  countdownTextSize: 18,
-};
+import { COLORS, TYPOGRAPHY } from '../styles/colors';
 
 const ICON_SIZE_CLOSE = 28;
 const screenHeight = Dimensions.get('window').height;

@@ -17,20 +17,7 @@ import {
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../navigation/types';
 import { Image as ExpoImage } from 'expo-image';
-
-const COLORS = {
-  primaryHighlight: '#8A4FFF',
-  textNeutralLight: '#E0E0E0',
-  white: '#FFFFFF',
-  backgroundSecondary: '#111528',
-};
-
-const TYPO = {
-  fontRegular: 'Inter-Regular',
-  fontMedium: 'Inter-Medium',
-  titleSize: 14,
-  artistSize: 12,
-};
+import { COLORS, TYPOGRAPHY as TYPO } from '../styles/colors';
 
 const ICON_SMALL = 20;
 const ICON_MED = 28;
