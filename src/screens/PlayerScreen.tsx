@@ -48,12 +48,17 @@ const PlayerScreen = () => {
     audio_url: params.audio_url,
     image_url: params.image_url,
     artist: params.artist || "AstroRhythm",
+    duration: params.duration, // If available in params
   } : null;
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSeeking, setIsSeeking] = useState(false);
   const [sliderValue, setSliderValue] = useState(0);
+
+
+
+
 
   useEffect(() => {
     if (trackToPlay) {
@@ -179,7 +184,7 @@ const PlayerScreen = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" />
+      <StatusBar style="light" backgroundColor="transparent" translucent={true} />
       <View style={styles.header}>
         <TouchableOpacity style={styles.headerButton} onPress={() => navigation.goBack()}>
           <Ionicons name="chevron-down" size={28} color={COLORS.textSecondary} />

@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
     paddingBottom: 100,
   },
   header: {
-    marginTop: Platform.OS === 'ios' ? 50 : 40,
+    marginTop: Platform.OS === "ios" ? 50 : Platform.OS === "android" ? 50 : 40,
     marginBottom: 25,
   },
   pageTitle: {

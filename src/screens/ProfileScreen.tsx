@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 15,
-    marginTop: Platform.OS === 'ios' ? 50 : 40,
+    marginTop: Platform.OS === "ios" ? 50 : Platform.OS === "android" ? 50 : 40,
     marginBottom: 20,
     height: 50,
   },

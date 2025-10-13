@@ -6,7 +6,7 @@ export interface PlayerScreenParams {
   audio_url: string;
   image_url?: string;
   artist?: string;
-  // duration is not passed as param, it's derived from the sound object in PlayerContext
+  duration?: number; // Duration in milliseconds
 }
 
 export type RootStackParamList = {

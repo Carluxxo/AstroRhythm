@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload de Áudios para Supabase</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .drop-zone {
+            border: 3px dashed #ccc;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            margin: 20px 0;
+            background-color: #fafafa;
+            transition: border-color 0.3s;
+        }
+        .drop-zone.dragover {
+            border-color: #007bff;
+            background-color: #e7f3ff;
+        }
+        .file-input {
+            display: none;
+        }
+        .upload-btn {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .files-list {
+            margin-top: 20px;
+        }
+        .file-item {
+            padding: 10px;
+            border: 1px solid #ddd;
+            margin: 5px 0;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+        }
+        .upload-btn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        .status {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Upload de Áudios para Supabase</h1>
+        <p>Formato do nome do arquivo: <code>nome_audio.3m43s.mp3</code></p>
+        <p>Exemplo: <code>meditacao_da_manha.12m30s.mp3</code></p>
+        
+        <div class="drop-zone" id="dropZone">
+            <p>Arraste os arquivos de áudio aqui ou clique para selecionar</p>
+            <button class="upload-btn">Selecionar Arquivos</button>
+            <input type="file" id="fileInput" class="file-input" accept=".mp3,.m4a,.wav" multiple>
+        </div>
+        
+        <div id="status"></div>
+        
+        <div class="files-list" id="filesList">
+            <h3>Arquivos selecionados:</h3>
+            <div id="selectedFiles"></div>
+        </div>
+        
+        <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;">
+            <h3>Download por URL</h3>
+            <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                <input type="text" id="urlInput" placeholder="Cole a URL do áudio aqui" style="flex: 1; padding: 10px;">
+                <button class="upload-btn" onclick="manualAddToUploadList()">Adicionar p/ Upload</button>
+                <button class="upload-btn" onclick="manualDownloadToPc()">Baixar p/ PC</button>
+            </div>
+            <div id="urlStatus"></div>
+        </div>
+        
+        <button id="uploadBtn" class="upload-btn" style="margin-top: 20px;" disabled>Upload Selecionados</button>
+        
+        <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;">
+            <h3>Áudios do JSON</h3>
+            <div id="jsonAudioList">
+                <p>Carregando áudios do JSON...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configure sua URL e KEY do Supabase
+        const SUPABASE_URL = 'https://sutmdqljfpeezkmehgmt.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN1dG1kcWxqZnBlZXprbWVoZ210Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTYzMjIzODYsImV4cCI6MjA3MTg5ODM4Nn0.ko83BXazriulaaj_z3zIWD_dWm-hMa3IFnwKOUV_6F0'; // O anon key é público e seguro para uso cliente
+        
+        // Para produção, assegure-se que as políticas RLS permitem uploads de usuários autenticados
+        
+        let selectedFiles = [];
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const selectedFilesDiv = document.getElementById('selectedFiles');
+        const statusDiv = document.getElementById('status');
+        const urlInput = document.getElementById('urlInput');
+        const urlStatus = document.getElementById('urlStatus');
+        
+        // Abre o seletor de arquivos quando o botão é clicado
+        dropZone.querySelector('.upload-btn').addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        // Manipula seleção de arquivos
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+        
+        // Manipula drag and drop
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+        
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+        
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+        
+        // Upload button event
+        uploadBtn.addEventListener('click', uploadFiles);
+        
+        // Abre o seletor de arquivos quando o botão é clicado
+        dropZone.querySelector('.upload-btn').addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        // Manipula seleção de arquivos
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+        
+        // Manipula drag and drop
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+        
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+        
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+        
+        function handleFiles(files) {
+            selectedFiles = Array.from(files);
+            updateFileList();
+        }
+        
+        function updateFileList() {
+            selectedFilesDiv.innerHTML = '';
+            
+            if (selectedFiles.length === 0) {
+                selectedFilesDiv.innerHTML = '<p>Nenhum arquivo selecionado</p>';
+                uploadBtn.disabled = true;
+                return;
+            }
+            
+            selectedFiles.forEach((file, index) => {
+                const fileName = file.name;
+                // Valida o formato do nome do arquivo
+                const namePattern = /^[a-zA-Z0-9_]+\.(\d+m)?(\d+s)?\.mp3$/i;
+                
+                let validationMessage = '';
+                let isValid = namePattern.test(fileName);
+                
+                if (!isValid) {
+                    validationMessage = '⚠️ Formato incoreto! Use: nome_audio.3m43s.mp3';
+                } else {
+                    // Extrai duração do nome do arquivo
+                    const match = fileName.match(/\.((\d+m)?(\d+s)?)\.mp3$/i);
+                    if (match) {
+                        validationMessage = `✅ Duração extraída: ${match[1]}`;
+                    }
+                }
+                
+                const fileDiv = document.createElement('div');
+                fileDiv.className = 'file-item';
+                fileDiv.innerHTML = `
+                    <strong>${fileName}</strong><br>
+                    <small>Tamanho: ${(file.size / (1024 * 1024)).toFixed(2)} MB</small><br>
+                    <small>${validationMessage}</small>
+                `;
+                
+                selectedFilesDiv.appendChild(fileDiv);
+            });
+            
+            uploadBtn.disabled = selectedFiles.length === 0;
+        }
+        
+        uploadBtn.addEventListener('click', uploadFiles);
+        
+        async function uploadFiles() {
+            if (selectedFiles.length === 0) return;
+            
+
+            
+            statusDiv.innerHTML = '<div class="status">Iniciando upload...</div>';
+            
+            const uploadedFiles = [];
+            const failedFiles = [];
+            
+            for (let i = 0; i < selectedFiles.length; i++) {
+                const file = selectedFiles[i];
+                const fileName = file.name;
+                
+                try {
+                    // Valida formato do nome do arquivo
+                    const namePattern = /^[a-zA-Z0-9_]+\.(\d+m)?(\d+s)?\.mp3$/i;
+                    if (!namePattern.test(fileName)) {
+                        throw new Error('Nome do arquivo não está no formato correto. Use: nome_audio.3m43s.mp3');
+                    }
+                    
+                    // Upload para Supabase Storage - formato correto para arquivos binários
+                    const response = await fetch(`${SUPABASE_URL}/storage/v1/object/audio_files/${fileName}`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${SUPABASE_KEY}`,
+                            'apikey': SUPABASE_KEY,
+                            'Content-Type': 'audio/mpeg'  // Especifica o tipo de conteúdo
+                        },
+                        body: file
+                    });
+                    
+                    if (!response.ok) {
+                        const errorText = await response.text();  // Obtém o detalhe do erro
+                        throw new Error(`Upload falhou: ${response.status} - ${response.statusText}. Detalhes: ${errorText}`);
+                    }
+                    
+                    uploadedFiles.push(fileName);
+                    statusDiv.innerHTML = `<div class="status success">Upload concluído: ${fileName}</div>`;
+                } catch (error) {
+                    failedFiles.push({ file: fileName, error: error.message });
+                    statusDiv.innerHTML = `<div class="status error">Erro no upload de ${fileName}: ${error.message}</div>`;
+                }
+                
+                // Pequeno delay entre uploads para não sobrecarregar
+                await new Promise(resolve => setTimeout(resolve, 500));
+            }
+            
+            if (uploadedFiles.length > 0) {
+                showStatus(`✅ ${uploadedFiles.length} arquivo(s) enviado(s) com sucesso!`, 'success');
+            }
+            if (failedFiles.length > 0) {
+                showStatus(`❌ ${failedFiles.length} arquivo(s) falharam: ${failedFiles.map(f => f.file).join(', ')}`, 'error');
+            }
+        }
+        
+        function showStatus(message, type) {
+            statusDiv.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+        
+
+        
+        function getExtensionFromContentType(contentType) {
+            if (contentType.includes('audio/mpeg') || contentType.includes('mp3')) return 'mp3';
+            if (contentType.includes('audio/mp4') || contentType.includes('m4a')) return 'm4a';
+            if (contentType.includes('audio/wav')) return 'wav';
+            if (contentType.includes('audio/aac')) return 'aac';
+            if (contentType.includes('audio/ogg')) return 'ogg';
+            return null;
+        }
+        
+        function handleFiles(files) {
+            selectedFiles = Array.from(files);
+            updateFileList();
+        }
+        
+        function updateFileList() {
+            selectedFilesDiv.innerHTML = '';
+            
+            if (selectedFiles.length === 0) {
+                selectedFilesDiv.innerHTML = '<p>Nenhum arquivo selecionado</p>';
+                uploadBtn.disabled = true;
+                return;
+            }
+            
+            selectedFiles.forEach((file, index) => {
+                const fileName = file.name;
+                // Valida o formato do nome do arquivo
+                const namePattern = /^[a-zA-Z0-9_]+\.(\d+m)?(\d+s)?\.mp3$/i;
+                
+                let validationMessage = '';
+                let isValid = namePattern.test(fileName);
+                
+                if (!isValid) {
+                    validationMessage = '⚠️ Formato incoreto! Use: nome_audio.3m43s.mp3';
+                } else {
+                    // Extrai duração do nome do arquivo
+                    const match = fileName.match(/\.((\d+m)?(\d+s)?)\.mp3$/i);
+                    if (match) {
+                        validationMessage = `✅ Duração extraída: ${match[1]}`;
+                    }
+                }
+                
+                const fileDiv = document.createElement('div');
+                fileDiv.className = 'file-item';
+                fileDiv.innerHTML = `
+                    <strong>${fileName}</strong><br>
+                    <small>Tamanho: ${(file.size / (1024 * 1024)).toFixed(2)} MB</small><br>
+                    <small>${validationMessage}</small>
+                `;
+                
+                selectedFilesDiv.appendChild(fileDiv);
+            });
+            
+            uploadBtn.disabled = selectedFiles.length === 0;
+        }
+        
+        function showUrlStatus(message, type) {
+            urlStatus.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+        
+        // Carrega e exibe os áudios do JSON
+        async function loadJsonAudioList() {
+            try {
+                // Tenta carregar o arquivo JSON do projeto - o arquivo está em src/data/meditations.json
+                // O HTML está na raiz, então o caminho relativo é ./src/data/meditations.json
+                const response = await fetch('./src/data/meditations.json');
+                if (!response.ok) {
+                    throw new Error('meditations.json não encontrado');
+                }
+                displayMeditations(await response.json());
+            } catch (error) {
+                console.warn('Erro ao carregar meditations.json:', error);
+                // Se o fetch direto falhar (possivelmente por CORS quando aberto localmente com file://),
+                // exibe mensagem de orientação
+                const container = document.getElementById('jsonAudioList');
+                if (container) {
+                    container.innerHTML = `
+                        <p>Erro ao carregar meditations.json. Para carregar os dados reais:</p>
+                        <ol>
+                            <li>Sirva este HTML com um servidor web local (ex: python -m http.server ou live-server)</li>
+                            <li>Ou verifique se o caminho ./src/data/meditations.json está correto</li>
+                        </ol>
+                        <p>Ou use o botão de download por URL para adicionar áudios manualmente.</p>
+                    `;
+                }
+            }
+        }
+        
+        function displayMeditations(meditations) {
+            const container = document.getElementById('jsonAudioList');
+            if (!container) return;
+            
+            let html = '<table style="width: 100%; border-collapse: collapse;">';
+            html += `
+                <thead>
+                    <tr style="background-color: #f0f0f0;">
+                        <th style="text-align: left; padding: 10px; border: 1px solid #ddd;">Título</th>
+                        <th style="text-align: left; padding: 10px; border: 1px solid #ddd;">Categoria</th>
+                        <th style="text-align: left; padding: 10px; border: 1px solid #ddd;">Duração (s)</th>
+                        <th style="text-align: left; padding: 10px; border: 1px solid #ddd;">Premium</th>
+                        <th style="text-align: center; padding: 10px; border: 1px solid #ddd;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+            `;
+            
+            meditations.forEach(meditation => {
+                const durationMin = meditation.duration_seconds ? Math.floor(meditation.duration_seconds / 60) : '?';
+                const durationSec = meditation.duration_seconds ? meditation.duration_seconds % 60 : '?';
+                const durationFormatted = meditation.duration_seconds ? `${durationMin}m${durationSec}s` : `?m?s`;
+                
+                html += `
+                    <tr style="border-bottom: 1px solid #ddd;">
+                        <td style="padding: 10px; border: 1px solid #ddd;">${meditation.title}</td>
+                        <td style="padding: 10px; border: 1px solid #ddd;">${meditation.category || 'N/A'}</td>
+                        <td style="padding: 10px; border: 1px solid #ddd;">${meditation.duration_seconds || '?'}s (${durationFormatted})</td>
+                        <td style="padding: 10px; border: 1px solid #ddd;">${meditation.is_premium ? 'Sim' : 'Não'}</td>
+                        <td style="padding: 10px; border: 1px solid #ddd; text-align: center;">
+                            <button class="upload-btn" onclick="addAudioToUploadList('${meditation.audio_url}', '${meditation.title}', this)">Adicionar p/ Upload</button>
+                            <button class="upload-btn" style="margin-left: 5px;" onclick="downloadAudioToPC('${meditation.audio_url}', '${meditation.title}', this)">Baixar p/ PC</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+        
+
+        
+
+        
+        // Função para adicionar arquivo de URL à lista de upload
+        async function manualAddToUploadList() {
+            const url = urlInput.value.trim();
+            if (!url) {
+                showUrlStatus('Por favor, insira uma URL válida', 'error');
+                return;
+            }
+            
+            // Valida se é uma URL de áudio
+            if (!url.match(/\.(mp3|m4a|wav|aac|ogg)$/i)) {
+                showUrlStatus('A URL deve apontar para um arquivo de áudio (mp3, m4a, wav, etc)', 'error');
+                return;
+            }
+            
+            urlStatus.innerHTML = '<div class="status">Preparando arquivo...</div>';
+            
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`Falha ao baixar: ${response.status} ${response.statusText}`);
+                }
+                
+                const blob = await response.blob();
+                const contentType = response.headers.get('content-type') || 'audio/mpeg';
+                
+                // Extrai nome do arquivo da URL
+                const urlParts = url.split('/');
+                let filename = urlParts[urlParts.length - 1].split('?')[0]; // Remove query parameters
+                
+                // Se não tiver extensão, tenta determinar pelo Content-Type
+                if (!filename.match(/\.(mp3|m4a|wav|aac|ogg)$/i)) {
+                    const extension = getExtensionFromContentType(contentType);
+                    if (extension) {
+                        filename = filename + '.' + extension;
+                    } else {
+                        filename = filename + '.mp3'; // Padrão
+                    }
+                }
+                
+                // Cria um File a partir do blob
+                const file = new File([blob], filename, { type: contentType });
+                
+                // Adiciona à lista de arquivos selecionados
+                selectedFiles.push(file);
+                updateFileList();
+                
+                urlStatus.innerHTML = `<div class="status success">✅ Arquivo adicionado: ${filename}</div>`;
+                urlInput.value = ''; // Limpa o campo
+                
+            } catch (error) {
+                console.error('Erro ao adicionar arquivo:', error);
+                showUrlStatus(`Erro ao adicionar arquivo: ${error.message}`, 'error');
+            }
+        }
+        
+        // Função para download manual por URL para PC
+        async function manualDownloadToPc() {
+            const url = urlInput.value.trim();
+            if (!url) {
+                showUrlStatus('Por favor, insira uma URL válida', 'error');
+                return;
+            }
+            
+            // Valida se é uma URL de áudio
+            if (!url.match(/\.(mp3|m4a|wav|aac|ogg)$/i)) {
+                showUrlStatus('A URL deve apontar para um arquivo de áudio (mp3, m4a, wav, etc)', 'error');
+                return;
+            }
+            
+            urlStatus.innerHTML = '<div class="status">Preparando download...</div>';
+            
+            try {
+                // Extrai nome do arquivo da URL para usar como base
+                const urlParts = url.split('/');
+                let filename = urlParts[urlParts.length - 1].split('?')[0]; // Remove query parameters
+                
+                // Tenta detectar duração automaticamente
+                const duration = await getAudioDuration(url);
+                
+                if (duration) {
+                    // Extrai o nome base (sem extensão) e adiciona a duração
+                    const nameParts = filename.split('.');
+                    const nameWithoutExt = nameParts.slice(0, -1).join('.');
+                    const ext = nameParts[nameParts.length - 1];
+                    const minutes = Math.floor(duration / 60);
+                    const seconds = Math.floor(duration % 60);
+                    filename = `${nameWithoutExt}.${minutes}m${seconds}s.${ext}`;
+                }
+                
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`Falha ao baixar: ${response.status} ${response.statusText}`);
+                }
+                
+                const blob = await response.blob();
+                
+                // Cria um link temporário para download
+                const downloadUrl = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = downloadUrl;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                // Libera o objeto URL
+                URL.revokeObjectURL(downloadUrl);
+                
+                urlStatus.innerHTML = `<div class="status success">✅ Arquivo baixado para PC: ${filename}</div>`;
+                urlInput.value = ''; // Limpa o campo
+                
+            } catch (error) {
+                console.error('Erro ao baixar arquivo para PC:', error);
+                showUrlStatus(`Erro ao baixar arquivo: ${error.message}`, 'error');
+            }
+        }
+        
+        // Função para detectar e definir duração automaticamente
+        async function detectAndSetDuration(audioUrl, file, filename, sanitizedTitle) {
+            try {
+                // Cria uma URL temporária para o arquivo
+                const audio = new Audio();
+                audio.preload = 'metadata';
+                
+                // Cria uma URL blob para o file
+                const fileUrl = URL.createObjectURL(file);
+                audio.src = fileUrl;
+                
+                // Espera o metadata ser carregado
+                await new Promise((resolve, reject) => {
+                    audio.onloadedmetadata = () => resolve(audio.duration);
+                    audio.onerror = reject;
+                    
+                    // Timeout após 5 segundos
+                    setTimeout(() => reject(new Error('Timeout ao carregar metadata')), 5000);
+                });
+                
+                const duration = audio.duration; // Duração em segundos
+                const minutes = Math.floor(duration / 60);
+                const seconds = Math.floor(duration % 60);
+                
+                // Libera a URL temporária
+                URL.revokeObjectURL(fileUrl);
+                
+                // Se conseguirmos a duração, atualiza o nome do arquivo
+                const newFilename = `${sanitizedTitle}.${minutes}m${seconds}s.${filename.split('.').pop()}`;
+                
+                // Cria um novo File com o nome correto
+                const newFile = new File([file], newFilename, { type: file.type });
+                
+                // Substitui o arquivo antigo pelo novo com nome correto
+                const index = selectedFiles.findIndex(f => f.name === filename);
+                if (index !== -1) {
+                    selectedFiles[index] = newFile;
+                    updateFileList();
+                    showUrlStatus(`Duração automática detectada: ${minutes}m${seconds}s`, 'success');
+                }
+                
+            } catch (error) {
+                console.warn('Não foi possível detectar duração automaticamente:', error);
+                // A duração permanecerá como ?m?s e o usuário precisará atualizar manualmente
+            }
+        }
+        
+        // Função para sanitizar nome de arquivo
+        function sanitizeFilename(filename) {
+            // Remove acentos e caracteres especiais
+            let sanitized = filename
+                .normalize('NFD')               // Decompose accented characters
+                .replace(/[\u0300-\u036f]/g, '') // Remove accent marks
+                .replace(/[<>:"/\\|?*]/g, '_')  // Substitui caracteres inválidos para nomes de arquivo
+                .replace(/\s+/g, '_')           // Substitui espaços por underscores
+                .replace(/[^a-zA-Z0-9_]/g, '')  // Remove outros caracteres especiais
+                .substring(0, 50)               // Limita o tamanho
+                .toLowerCase();                 // Converte para minúsculas
+            
+            // Garante que não comece ou termine com underscores
+            sanitized = sanitized.replace(/^_+|_+$/g, '');
+            
+            return sanitized;
+        }
+        
+        // Função para adicionar áudio à lista de upload
+        async function addAudioToUploadList(audioUrl, title, buttonElement) {
+            const originalText = buttonElement.textContent;
+            buttonElement.textContent = 'Adicionando...';
+            buttonElement.disabled = true;
+            
+            try {
+                // Sanitizar o título para usar como nome de arquivo
+                const sanitizedTitle = sanitizeFilename(title);
+                
+                const response = await fetch(audioUrl);
+                if (!response.ok) {
+                    throw new Error(`Falha ao baixar: ${response.status} ${response.statusText}`);
+                }
+                
+                const blob = await response.blob();
+                const contentType = response.headers.get('content-type') || 'audio/mpeg';
+                
+                // Extrai extensão original ou determina pelo content-type
+                const urlParts = audioUrl.split('/');
+                let originalExt = urlParts[urlParts.length - 1].split('.').pop().split('?')[0];
+                if (!originalExt || !['mp3', 'm4a', 'wav', 'aac', 'ogg'].includes(originalExt.toLowerCase())) {
+                    originalExt = getExtensionFromContentType(contentType) || 'mp3';
+                }
+                
+                // Cria nome de arquivo no formato: titulo_sanitizado.minutagem.mp3
+                // Por enquanto, usamos ?m?s até que possamos detectar automaticamente
+                const filename = `${sanitizedTitle}.?m?s.${originalExt}`;
+                
+                // Cria um File a partir do blob
+                const file = new File([blob], filename, { type: contentType });
+                
+                // Adiciona à lista de arquivos selecionados
+                selectedFiles.push(file);
+                updateFileList();
+                
+                // Tenta detectar duração automaticamente se possível
+                await detectAndSetDuration(audioUrl, file, filename, sanitizedTitle);
+                
+                showUrlStatus(`✅ Arquivo adicionado para upload: ${filename}`, 'success');
+            } catch (error) {
+                console.error('Erro ao adicionar áudio para upload:', error);
+                showUrlStatus(`Erro ao adicionar áudio: ${error.message}`, 'error');
+            } finally {
+                buttonElement.textContent = originalText;
+                buttonElement.disabled = false;
+            }
+        }
+        
+        // Função para baixar áudio diretamente para o PC com nome formatado
+        async function downloadAudioToPC(audioUrl, title, buttonElement) {
+            const originalText = buttonElement.textContent;
+            buttonElement.textContent = 'Preparando...';
+            buttonElement.disabled = true;
+            
+            try {
+                // Sanitizar o título para usar como nome de arquivo
+                const sanitizedTitle = sanitizeFilename(title);
+                
+                const response = await fetch(audioUrl);
+                if (!response.ok) {
+                    throw new Error(`Falha ao baixar: ${response.status} ${response.statusText}`);
+                }
+                
+                const blob = await response.blob();
+                
+                // Tenta detectar duração automaticamente
+                const duration = await getAudioDuration(audioUrl);
+                let filename;
+                
+                if (duration) {
+                    const minutes = Math.floor(duration / 60);
+                    const seconds = Math.floor(duration % 60);
+                    filename = `${sanitizedTitle}.${minutes}m${seconds}s.mp3`;
+                } else {
+                    // Se não conseguir detectar, usa o formato com ?m?s
+                    filename = `${sanitizedTitle}.?m?s.mp3`;
+                }
+                
+                // Cria um link temporário para download
+                const downloadUrl = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = downloadUrl;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                // Libera o objeto URL
+                URL.revokeObjectURL(downloadUrl);
+                
+                showUrlStatus(`✅ Arquivo baixado para PC: ${filename}`, 'success');
+            } catch (error) {
+                console.error('Erro ao baixar áudio para PC:', error);
+                showUrlStatus(`Erro ao baixar áudio: ${error.message}`, 'error');
+            } finally {
+                buttonElement.textContent = originalText;
+                buttonElement.disabled = false;
+            }
+        }
+        
+        // Função auxiliar para obter duração de áudio
+        async function getAudioDuration(audioUrl) {
+            return new Promise((resolve) => {
+                try {
+                    const audio = new Audio();
+                    audio.preload = 'metadata';
+                    
+                    audio.onloadedmetadata = () => {
+                        const duration = audio.duration; // Duração em segundos
+                        resolve(duration);
+                    };
+                    
+                    audio.onerror = () => resolve(null);
+                    
+                    audio.src = audioUrl;
+                    
+                    // Timeout após 10 segundos
+                    setTimeout(() => {
+                        resolve(null);
+                    }, 10000);
+                } catch (e) {
+                    resolve(null);
+                }
+            });
+        }
+        
+        // Inicializa a lista de áudios JSON quando a página carregar
+        document.addEventListener('DOMContentLoaded', loadJsonAudioList);
+    </script>
+</body>
+</html>

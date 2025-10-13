@@ -13,6 +13,7 @@ import {
   Platform,
   RefreshControl,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
@@ -35,7 +36,7 @@ import astronomicalEventsData from "../data/astronomical_events.json";
 interface Meditation {
   id: string;
   title: string;
-  duration_seconds: number;
+
   audio_url: string;
   image_url?: string;
   is_premium: boolean;
@@ -62,9 +63,44 @@ const formatFullDate = (dateString: string): string => {
   return date.toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
 };
 
-const formatDuration = (seconds: number): string => {
-  const minutes = Math.floor(seconds / 60);
-  return `${minutes} min`;
+// Função para extrair duração em milissegundos do nome do arquivo no formato: nome_arquivo.3m43s.mp3
+const extractDurationFromFilename = (audioUrl: string): number | null => {
+  try {
+    // Extrair nome do arquivo da URL
+    const urlParts = audioUrl.split('/');
+    const filename = urlParts[urlParts.length - 1].split('?')[0]; // Remove query parameters if any
+    
+    // Match pattern like: filename.4m56s.mp3
+    const match = filename.match(/\.((\d+)m)?((\d+)s)?\.mp3$/i);
+    
+    if (match) {
+      const minutes = match[2] ? parseInt(match[2], 10) : 0;
+      const seconds = match[4] ? parseInt(match[4], 10) : 0;
+      
+      // Convert to milliseconds
+      return (minutes * 60 + seconds) * 1000;
+    }
+  } catch (e) {
+    console.warn('Error extracting duration from filename:', e);
+  }
+  
+  return null;
+};
+
+const formatDuration = (audioUrl: string): string => {
+  const durationMs = extractDurationFromFilename(audioUrl);
+  if (durationMs) {
+    const totalSeconds = Math.floor(durationMs / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    
+    if (seconds > 0) {
+      return `${minutes}m${seconds}s`;
+    } else {
+      return `${minutes}m`;
+    }
+  }
+  return '0m'; // fallback
 };
 
 type DashboardScreenNavigationProp = StackNavigationProp<
@@ -352,7 +388,7 @@ const DashboardScreen = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" />
+      <StatusBar style="light" backgroundColor="transparent" translucent={true} />
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContentContainer}
@@ -429,6 +465,7 @@ const DashboardScreen = () => {
                       audio_url: item.audio_url,
                       image_url: item.image_url,
                       artist: item.artist || "AstroRhythm",
+                      duration: extractDurationFromFilename(item.audio_url), // Extract duration from filename
                     };
                     navigation.navigate("Player", params);
                   }}
@@ -465,7 +502,7 @@ const DashboardScreen = () => {
                       {item.title}
                     </Text>
                     <Text style={styles.meditationDuration}>
-                      {formatDuration(item.duration_seconds)}
+                      {formatDuration(item.audio_url)}
                     </Text>
                   </View>
                 </TouchableOpacity>
